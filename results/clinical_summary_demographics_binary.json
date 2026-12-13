@@ -1,0 +1,43 @@
+{
+  "cohort": "demographics",
+  "task": "binary",
+  "features": [
+    "Gender",
+    "Age",
+    "Smoking"
+  ],
+  "best_model": "LogisticRegression",
+  "smote": false,
+  "cv": {
+    "AUC": 0.9344080687830688,
+    "F1_macro": 0.8223636123036476,
+    "Sensitivity": 0.7365079365079366,
+    "Specificity": 0.9104166666666667,
+    "Accuracy": 0.867450980392157,
+    "Brier": 0.08766452563644883,
+    "AUC_sd": 0.0024943103753164095
+  },
+  "test": {
+    "AUC": 0.9147135416666667,
+    "F1_macro": 0.7916666666666667,
+    "Sensitivity": 0.6875,
+    "Specificity": 0.8958333333333334,
+    "Accuracy": 0.84375,
+    "Brier": 0.10170119380391382,
+    "AUC_95CI": [
+      0.8277704678362573,
+      0.9746376811594203
+    ]
+  },
+  "n_train": 255,
+  "n_test": 64,
+  "class_counts": {
+    "non-COPD": 240,
+    "COPD": 79
+  },
+  "lasso_keep_rate": {
+    "Gender": 1.0,
+    "Age": 1.0,
+    "Smoking": 1.0
+  }
+}

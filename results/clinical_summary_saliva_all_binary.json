@@ -1,0 +1,51 @@
+{
+  "cohort": "saliva_all",
+  "task": "binary",
+  "features": [
+    "Gender",
+    "Age",
+    "Smoking",
+    "Imag_Min",
+    "Imag_Avg",
+    "Real_Min",
+    "Real_Avg"
+  ],
+  "best_model": "CatBoost",
+  "smote": false,
+  "cv": {
+    "AUC": 0.962890625,
+    "F1_macro": 0.8849214764272112,
+    "Sensitivity": 0.85,
+    "Specificity": 0.9166666666666666,
+    "Accuracy": 0.89,
+    "Brier": 0.06870362967301406,
+    "AUC_sd": 0.007675668048536235
+  },
+  "test": {
+    "AUC": 1.0,
+    "F1_macro": 0.9466666666666667,
+    "Sensitivity": 0.875,
+    "Specificity": 1.0,
+    "Accuracy": 0.95,
+    "Brier": 0.033742471540828746,
+    "AUC_95CI": [
+      0.9999999999999999,
+      1.0
+    ]
+  },
+  "n_train": 80,
+  "n_test": 20,
+  "class_counts": {
+    "non-COPD": 60,
+    "COPD": 40
+  },
+  "lasso_keep_rate": {
+    "Age": 1.0,
+    "Gender": 0.6,
+    "Smoking": 0.4,
+    "Real_Min": 0.2,
+    "Real_Avg": 0.2,
+    "Imag_Min": 0.0,
+    "Imag_Avg": 0.0
+  }
+}

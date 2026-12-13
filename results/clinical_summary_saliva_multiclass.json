@@ -1,0 +1,43 @@
+{
+  "cohort": "saliva",
+  "task": "multiclass",
+  "features": [
+    "Gender",
+    "Age",
+    "Smoking",
+    "Imag_Min",
+    "Imag_Avg",
+    "Real_Min",
+    "Real_Avg"
+  ],
+  "best_model": "RandomForest",
+  "smote": false,
+  "cv": {
+    "AUC": 0.892877435064935,
+    "F1_macro": 0.7133320819850134,
+    "Accuracy": 0.7944444444444444,
+    "AUC_sd": 0.0075429150150044645
+  },
+  "test": {
+    "AUC": 0.8048396915584416,
+    "F1_macro": 0.6866515837104072,
+    "Accuracy": 0.8333333333333334
+  },
+  "n_train": 72,
+  "n_test": 18,
+  "class_counts": {
+    "COPD": 35,
+    "HC": 35,
+    "Asthma": 10,
+    "Infected": 10
+  },
+  "lasso_keep_rate": {
+    "Gender": 1.0,
+    "Age": 1.0,
+    "Smoking": 1.0,
+    "Real_Min": 1.0,
+    "Real_Avg": 1.0,
+    "Imag_Min": 0.8,
+    "Imag_Avg": 0.0
+  }
+}

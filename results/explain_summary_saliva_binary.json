@@ -1,0 +1,56 @@
+{
+  "shap_importance": {
+    "Age": 0.2696,
+    "Smoking": 0.1107,
+    "Real_Avg": 0.0226,
+    "Gender": 0.0175,
+    "Imag_Min": 0.0168,
+    "Imag_Avg": 0.0125,
+    "Real_Min": 0.0078
+  },
+  "lime_importance": {
+    "Age": 0.32,
+    "Smoking": 0.2056,
+    "Imag_Min": 0.0341,
+    "Real_Avg": 0.0341,
+    "Gender": 0.0251,
+    "Imag_Avg": 0.0137,
+    "Real_Min": 0.0114
+  },
+  "shap_lime_spearman": 0.893,
+  "shap_lime_p": 0.0068,
+  "shap_lime_top3_overlap": "2/3",
+  "per_patient_spearman_median": 0.732,
+  "fold_top3_frequency": {
+    "Gender": 0.4,
+    "Age": 1.0,
+    "Smoking": 1.0,
+    "Imag_Min": 0.2,
+    "Imag_Avg": 0.0,
+    "Real_Min": 0.0,
+    "Real_Avg": 0.4
+  },
+  "fold_pairwise_spearman_mean": 0.739,
+  "example_patient": {
+    "id": "16",
+    "copd_probability": 0.97,
+    "values": {
+      "Gender": 1.0,
+      "Age": 75.0,
+      "Smoking": 2.0,
+      "Imag_Min": -325.39,
+      "Imag_Avg": -317.13,
+      "Real_Min": -473.73,
+      "Real_Avg": -468.81
+    },
+    "shap": {
+      "Gender": 0.0141,
+      "Age": 0.3693,
+      "Smoking": 0.1482,
+      "Imag_Min": 0.0172,
+      "Imag_Avg": 0.0168,
+      "Real_Min": -0.0006,
+      "Real_Avg": 0.0056
+    }
+  }
+}

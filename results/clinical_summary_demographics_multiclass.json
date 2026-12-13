@@ -1,0 +1,34 @@
+{
+  "cohort": "demographics",
+  "task": "multiclass",
+  "features": [
+    "Gender",
+    "Age",
+    "Smoking"
+  ],
+  "best_model": "LogisticRegression",
+  "smote": false,
+  "cv": {
+    "AUC": 0.8260612976070327,
+    "F1_macro": 0.6273886372453814,
+    "Accuracy": 0.6925490196078432,
+    "AUC_sd": 0.002357259384031829
+  },
+  "test": {
+    "AUC": 0.7479383680555555,
+    "F1_macro": 0.5263357987143154,
+    "Accuracy": 0.625
+  },
+  "n_train": 255,
+  "n_test": 64,
+  "class_counts": {
+    "COPD": 79,
+    "HC": 160,
+    "Asthma": 80
+  },
+  "lasso_keep_rate": {
+    "Gender": 1.0,
+    "Age": 1.0,
+    "Smoking": 1.0
+  }
+}

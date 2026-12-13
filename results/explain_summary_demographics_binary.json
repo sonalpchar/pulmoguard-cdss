@@ -1,0 +1,36 @@
+{
+  "shap_importance": {
+    "Age": 0.2191,
+    "Smoking": 0.0709,
+    "Gender": 0.0643
+  },
+  "lime_importance": {
+    "Age": 0.2052,
+    "Smoking": 0.1864,
+    "Gender": 0.0989
+  },
+  "shap_lime_spearman": 1.0,
+  "shap_lime_p": 0.0,
+  "shap_lime_top3_overlap": "3/3",
+  "per_patient_spearman_median": 0.5,
+  "fold_top3_frequency": {
+    "Gender": 1.0,
+    "Age": 1.0,
+    "Smoking": 1.0
+  },
+  "fold_pairwise_spearman_mean": 0.8,
+  "example_patient": {
+    "id": "304",
+    "copd_probability": 0.961,
+    "values": {
+      "Gender": 1.0,
+      "Age": 88.0,
+      "Smoking": 2.0
+    },
+    "shap": {
+      "Gender": 0.0737,
+      "Age": 0.6063,
+      "Smoking": 0.0302
+    }
+  }
+}
