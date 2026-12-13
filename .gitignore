@@ -1,0 +1,17 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.DS_Store
+catboost_info/
+*.joblib
+!results/clinical_best_demographics_binary.joblib
+!results/clinical_best_saliva_binary.joblib
+*.pt
+data/processed/
+data/synthetic/
+data/synthetic_processed/
+results_synthetic/
+data/raw/respiratorydb_tr/
+data/raw/icbhi/
+data/raw/*.zip

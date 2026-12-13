@@ -1,0 +1,12 @@
+# Clinical model, demo and dashboard
+numpy
+pandas
+scikit-learn>=1.3
+imbalanced-learn
+shap
+lime
+scipy
+matplotlib
+joblib
+streamlit
+openpyxl

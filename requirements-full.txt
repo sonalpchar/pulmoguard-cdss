@@ -1,0 +1,8 @@
+# Everything, including the lung-sound branch and the extra gradient-boosting models
+-r requirements.txt
+xgboost
+lightgbm
+catboost
+librosa
+soundfile
+torch
