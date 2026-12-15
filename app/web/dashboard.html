@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PulmoGuard: patient list</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script>window.PG_PAGE = "dashboard";
+/* PulmoGuard demo sign-in. A student-project demo: there is no server, the accounts are fixed
+   below and the signed-in user is kept only in this browser tab (sessionStorage). */
+(function () {
+  var KEY = "pg_user", user = null, storageOk = true;
+  try { user = JSON.parse(sessionStorage.getItem(KEY) || "null"); } catch (e) { storageOk = false; }
+  var page = window.PG_PAGE || "";
+  if (page !== "login" && storageOk && !user) {
+    var here = location.pathname.split("/").pop() + location.search + location.hash;
+    location.replace("index.html?next=" + encodeURIComponent(here));
+    return;
+  }
+  var PG = window.PG = window.PG || {};
+  PG.ACCOUNTS = {
+    doctor: { pass: "pulmo123", name: "Dr. A. Mehta", role: "Pulmonologist" },
+    nurse:  { pass: "pulmo123", name: "R. Iyer", role: "Respiratory nurse" },
+    sumit:  { pass: "pulmo123", name: "Sumit Arya", role: "Project admin" }
+  };
+  PG.user = user || (page === "login" ? null : { id: "guest", name: "Guest", role: "Viewer" });
+  PG.initials = function (n) { return n.replace(/^(Dr\.|Dr)\s+/, "").split(/[\s.]+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0].toUpperCase(); }).join(""); };
+  PG.signIn = function (id, pass) {
+    var a = PG.ACCOUNTS[(id || "").trim().toLowerCase()];
+    if (!a || a.pass !== pass) return false;
+    var u = { id: id.trim().toLowerCase(), name: a.name, role: a.role, since: Date.now() };
+    try { sessionStorage.setItem(KEY, JSON.stringify(u)); } catch (e) {}
+    PG.user = u; return true;
+  };
+  PG.signOut = function () { try { sessionStorage.removeItem(KEY); } catch (e) {} location.href = "index.html?out=1"; };
+  PG.safeNext = function (n) { return n && /^[a-z_]+\.html([?#][^:]*)?$/i.test(n) && !/^index\.html/i.test(n) ? n : "dashboard.html"; };
+  function fill() {
+    if (!PG.user) return;
+    document.querySelectorAll("[data-user-name]").forEach(function (e) { e.textContent = PG.user.name; });
+    document.querySelectorAll("[data-user-role]").forEach(function (e) { e.textContent = PG.user.role; });
+    document.querySelectorAll("[data-user-initials]").forEach(function (e) { e.textContent = PG.initials(PG.user.name); });
+    document.querySelectorAll("[data-logout]").forEach(function (e) { e.addEventListener("click", PG.signOut); });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fill); else fill();
+})();
+</script>
+<style>
+/* PulmoGuard shared theme: hospital wayfinding colours and triage risk colours */
+:root {
+  --corridor: #EEF3F6;
+  --panel: #FFFFFF;
+  --ink: #10283F;
+  --ink-2: #48607A;
+  --ink-3: #7B8FA3;
+  --rule: #D3DEE6;
+  --grid: #E3EBF0;
+  --grid-strong: #C9D7E0;
+
+  --brand: #0B5563;
+  --brand-deep: #083F4A;
+  --brand-tint: #E3F1F2;
+
+  /* wayfinding: one colour per department / section */
+  --d-risk: #1F6FC5;   --d-risk-tint: #E4EFFB;
+  --d-mon: #0E9F6E;    --d-mon-tint: #DFF5EC;
+  --d-model: #7B4FC7;  --d-model-tint: #EEE8FA;
+  --d-data: #5E6B78;   --d-data-tint: #E9EDF1;
+  --d-ana: #E07A1F;    --d-ana-tint: #FDEEDF;
+
+  /* triage colours for risk */
+  --low: #16955A;      --low-soft: #E1F4EA;
+  --mod: #B97800;      --mod-fill: #F0B323;   --mod-soft: #FDF1D4;
+  --high: #D43A2A;     --high-soft: #FBE1DD;
+
+  /* smoking status */
+  --s-never: #3A97D4;  --s-former: #5A55C9;   --s-current: #C2408E;
+  /* diagnosis */
+  --dx-copd: #C8553D;  --dx-hc: #16955A;      --dx-asthma: #2F80C8;
+
+
+  --focus: #1F6FC5;
+  --radius: 10px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--corridor);
+  color: var(--ink);
+  font: 400 15px/1.5 "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2.5px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+a { color: var(--d-risk); }
+svg text { font-family: inherit; }
+.chart { width: 100%; height: auto; display: block; }
+
+/* ---------- hospital header ---------- */
+.topbar { position: sticky; top: 0; z-index: 10; }
+header.hosp {
+  display: flex; align-items: center; gap: 22px; flex-wrap: wrap;
+  padding: 12px 28px; background: var(--brand); color: #fff;
+}
+.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: #fff; }
+.brand .mark { width: 40px; height: 40px; border-radius: 9px; background: #fff; display: grid; place-items: center; }
+.brand .mark svg { width: 30px; height: 30px; }
+.brand b { font-size: 21px; font-weight: 800; letter-spacing: -0.01em; display: block; line-height: 1.1; }
+.brand small { font-size: 12.5px; color: #BFE0E3; }
+header.hosp nav { display: flex; gap: 2px; margin-left: auto; flex-wrap: wrap; }
+header.hosp nav button, header.hosp nav a {
+  border: 0; background: none; color: #D7ECEE; padding: 9px 14px 7px; cursor: pointer;
+  font-weight: 500; border-bottom: 3px solid transparent; border-radius: 6px 6px 0 0; text-decoration: none;
+  display: flex; align-items: center; gap: 8px;
+}
+header.hosp nav .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+header.hosp nav button:hover, header.hosp nav a:hover { background: var(--brand-deep); color: #fff; }
+header.hosp nav button[aria-selected="true"], header.hosp nav a[aria-current="page"] {
+  background: #fff; color: var(--ink); font-weight: 700;
+}
+.cta-analysis {
+  border: 0; background: var(--d-ana); color: #fff; font-weight: 800; padding: 10px 18px; border-radius: 8px;
+  cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 9px;
+  box-shadow: 0 2px 0 #A9560E;
+}
+.cta-analysis:hover { background: #C9680F; }
+.cta-analysis svg { width: 18px; height: 18px; }
+.wayfind { display: flex; height: 6px; }
+.wayfind span { flex: 1; transition: flex .3s; }
+.wayfind span.on { flex: 3; }
+
+/* ---------- panels ---------- */
+.panel { background: var(--panel); border: 1px solid var(--rule); border-radius: var(--radius); padding: 18px 20px; }
+.panel h2 { margin: 0 0 10px; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.panel h3 { margin: 0 0 8px; font-size: 14.5px; font-weight: 700; }
+.hint { color: var(--ink-2); font-size: 13.5px; line-height: 1.45; margin: 0; }
+.tiny { font-size: 12.5px; color: var(--ink-3); }
+.note { border-left: 4px solid var(--d-mon); background: var(--panel); border-radius: 0 8px 8px 0; padding: 10px 14px; margin: 0; color: var(--ink-2); font-size: 14px; }
+
+/* section signage */
+.sign { display: flex; align-items: center; gap: 14px; }
+.sign .icon { width: 48px; height: 48px; border-radius: 10px; display: grid; place-items: center; flex: none; }
+.sign .icon svg { width: 28px; height: 28px; }
+.sign h1 { margin: 0; font-size: 27px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+.sign p { margin: 3px 0 0; color: var(--ink-2); max-width: 72ch; }
+
+/* controls */
+input[type=range] { width: 100%; height: 26px; cursor: pointer; }
+.seg { display: flex; border: 1px solid var(--rule); border-radius: 999px; padding: 3px; gap: 2px; background: var(--corridor); }
+.seg button { flex: 1; border: 0; background: none; border-radius: 999px; padding: 6px 6px; cursor: pointer; font-size: 14px; color: var(--ink-2); }
+.seg button[aria-pressed="true"] { background: var(--panel); color: var(--ink); font-weight: 700; box-shadow: 0 0 0 1px var(--rule), 0 1px 3px rgba(16,40,63,.12); }
+.btn { border: 1px solid var(--ink); background: var(--ink); color: #fff; border-radius: 8px; padding: 8px 16px; font-weight: 700; cursor: pointer; }
+.btn.ghost { background: var(--panel); color: var(--ink); border-color: var(--rule); font-weight: 500; }
+.btn.ghost:hover { border-color: var(--ink-2); }
+select { border: 1px solid var(--rule); background: var(--panel); border-radius: 8px; padding: 7px 10px; cursor: pointer; }
+.chip { display: inline-block; padding: 3px 10px; border-radius: 999px; font-weight: 700; font-size: 13px; }
+.lv-low { background: var(--low-soft); color: var(--low); }
+.lv-mod { background: var(--mod-soft); color: var(--mod); }
+.lv-high { background: var(--high-soft); color: var(--high); }
+.toggle { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--rule); background: var(--panel);
+  padding: 5px 11px; border-radius: 999px; cursor: pointer; font-size: 13.5px; user-select: none; }
+.toggle i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+.toggle[aria-pressed="false"] { opacity: .45; }
+.tip { position: fixed; pointer-events: none; z-index: 50; background: var(--ink); color: #fff; font-size: 13px;
+  padding: 7px 10px; border-radius: 6px; max-width: 260px; line-height: 1.35; opacity: 0; transition: opacity .12s; }
+.tip.on { opacity: 1; }
+
+/* ---------- signed-in user + ward link (all pages) ---------- */
+.user { display: flex; align-items: center; gap: 10px; color: #fff; }
+.user .av { width: 36px; height: 36px; border-radius: 50%; background: #fff; color: var(--brand); display: grid; place-items: center; font-weight: 800; font-size: 14px; flex: none; }
+.user b { display: block; font-size: 14px; line-height: 1.15; }
+.user small { font-size: 12px; color: #BFE0E3; }
+.logout, .ward-link { border: 1px solid rgba(255,255,255,.45); background: none; color: #fff; border-radius: 8px; padding: 8px 12px; cursor: pointer; font-weight: 700; font-size: 14px; text-decoration: none; display: inline-flex; align-items: center; gap: 7px; }
+.logout:hover, .ward-link:hover { background: var(--brand-deep); border-color: #fff; }
+.ward-link svg, .logout svg { width: 16px; height: 16px; }
+@media (max-width: 1380px) { .user .who { display: none; } }
+
+footer.hosp { text-align: center; color: var(--ink-3); font-size: 13px; padding: 4px 28px 30px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+
+.wrap { max-width: 1460px; margin: 0 auto; padding: 22px 28px 30px; display: flex; flex-direction: column; gap: 18px; }
+.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+.top h1 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.02em; }
+.top p { margin: 4px 0 0; color: var(--ink-2); max-width: 75ch; }
+
+.newpt { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 10px 12px; border-left: 6px solid var(--d-risk); }
+.newpt .f { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-2); }
+.newpt input, .newpt select { padding: 7px 8px; border: 1px solid var(--grid-strong); border-radius: 7px; font: inherit; font-size: 14px; background: #fff; }
+.newpt input { width: 72px; }
+.newpt .btn { padding: 8px 14px; }
+.newpt .est { font-size: 13px; color: var(--ink-2); min-width: 84px; }
+.newpt .est b { display: block; font-size: 20px; font-weight: 800; }
+
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.kpi { text-align: left; border: 1px solid var(--rule); background: var(--panel); border-radius: 12px; padding: 14px 16px; cursor: pointer; border-left: 6px solid var(--c); display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px; transition: box-shadow .15s; }
+.kpi:hover { box-shadow: 0 4px 14px -6px rgba(16,40,63,.25); }
+.kpi[aria-pressed="true"] { background: var(--t); box-shadow: 0 0 0 2px var(--c); }
+.kpi b { font-size: 38px; font-weight: 800; line-height: 1; color: var(--c); letter-spacing: -0.02em; }
+.kpi span { font-size: 14px; color: var(--ink-2); display: block; margin-top: 4px; }
+.kpi svg { width: 34px; height: 34px; opacity: .9; }
+
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; }
+.board { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; border-top: 4px solid var(--brand); }
+.board-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--rule); flex-wrap: wrap; }
+.board-head h2 { margin: 0; font-size: 17px; font-weight: 800; margin-right: auto; }
+.search { display: flex; align-items: center; gap: 6px; border: 1px solid var(--rule); border-radius: 8px; padding: 0 10px; background: var(--corridor); }
+.search input { border: 0; background: none; outline: 0; padding: 7px 2px; width: 150px; }
+.search svg { width: 16px; height: 16px; }
+.switch { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; color: var(--ink-2); cursor: pointer; }
+.switch input { width: 17px; height: 17px; accent-color: var(--brand); }
+.cols, .row { display: grid; grid-template-columns: 8px 110px minmax(130px, 1fr) 150px 120px minmax(170px, 1.3fr) 96px 14px; gap: 12px; align-items: center; }
+.cols { padding: 8px 16px 8px 0; font-size: 12.5px; color: var(--ink-3); background: var(--corridor); border-bottom: 1px solid var(--rule); }
+.list { max-height: 760px; overflow: auto; }
+.row { padding: 10px 16px 10px 0; border-bottom: 1px solid var(--grid); cursor: pointer; text-decoration: none; color: inherit; }
+.row:hover { background: #F6FAFC; }
+.row:focus-visible { outline-offset: -3px; }
+.row .stripe { align-self: stretch; border-radius: 0 4px 4px 0; }
+.row .id b { display: block; font-size: 15px; }
+.row .id span { font-size: 12.5px; color: var(--ink-3); }
+.row .who { font-size: 14px; }
+.row .who small { display: block; color: var(--ink-3); font-size: 12.5px; }
+.riskv { display: block; font-weight: 800; font-size: 20px; }
+.riskbar { display: block; position: relative; height: 8px; border-radius: 4px; background: var(--grid); margin-top: 5px; }
+.riskbar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
+.riskbar em { position: absolute; top: -3px; height: 14px; border-left: 2px solid var(--ink-3); }
+.why { font-size: 13.5px; }
+.why span { display: inline-block; margin: 2px 6px 2px 0; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 12.5px; }
+.why .up { background: var(--high-soft); color: var(--high); }
+.why .down { background: var(--low-soft); color: var(--low); }
+.dx { font-size: 13px; color: var(--ink-2); }
+.dx b { display: block; font-size: 14px; }
+.dx .ok { color: var(--low); } .dx .miss { color: var(--high); } .dx .fa { color: var(--mod); }
+.open { justify-self: end; font-weight: 800; color: var(--brand); font-size: 20px; line-height: 1; }
+.chip { white-space: nowrap; }
+.empty { padding: 28px 16px; color: var(--ink-3); }
+
+.side { display: flex; flex-direction: column; gap: 18px; }
+.side .panel { border-top: 4px solid var(--c, var(--brand)); }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12.5px; color: var(--ink-2); }
+.legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.mx .dot { cursor: pointer; }
+.mx .dot:hover circle { stroke: var(--ink); stroke-width: 2; }
+.tiers { display: flex; height: 26px; border-radius: 6px; overflow: hidden; margin: 6px 0 8px; }
+.tiers span { display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 13px; min-width: 0; transition: flex-grow .3s; }
+
+@media (max-width: 1320px) {
+  .grid { grid-template-columns: 1fr; }
+  .side { display: grid; grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 1100px) {
+  .cols { display: none; }
+  .row { grid-template-columns: 8px 1fr 1fr; grid-template-areas: "s id risk" "s who tier" "s why why"; row-gap: 8px; }
+  .row .stripe { grid-area: s; } .row .id { grid-area: id; } .row .who { grid-area: who; } .row .risk { grid-area: risk; }
+  .row .tierc { grid-area: tier; justify-self: start; } .row .why { grid-area: why; } .row .dx, .row .open { display: none; }
+  .kpis { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 700px) {
+  header.hosp { padding: 10px 16px; }
+  .wrap { padding: 16px; }
+  .side { grid-template-columns: 1fr; }
+  .top h1 { font-size: 24px; }
+  .kpi b { font-size: 30px; }
+}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <header class="hosp">
+    <a class="brand" href="dashboard.html">
+      <span class="mark"><svg viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 3v10" stroke="#0B5563" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M16 11c-2.5 0-4.5 1.6-4.5 4.5M16 11c2.5 0 4.5 1.6 4.5 4.5" stroke="#0B5563" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <path d="M10.5 8C6.3 9 3.5 15 3.5 21.5c0 3.2 2.2 5.3 5.2 4.4 3-.9 4.3-3 4.3-6.3V11c0-2-1.1-3.2-2.5-3z" fill="#0E9F6E"/>
+        <path d="M21.5 8c4.2 1 7 7 7 13.5 0 3.2-2.2 5.3-5.2 4.4-3-.9-4.3-3-4.3-6.3V11c0-2 1.1-3.2 2.5-3z" fill="#1F6FC5"/>
+      </svg></span>
+      <span><b>PulmoGuard</b><small>COPD decision support</small></span>
+    </a>
+    <nav aria-label="Pages">
+      <a aria-current="page" href="dashboard.html"><span class="dot" style="background:var(--brand-tint)"></span>Patient list</a>
+      <a href="patient.html#risk"><span class="dot" style="background:var(--d-risk)"></span>Patient view</a>
+      <a href="analysis.html"><span class="dot" style="background:var(--d-ana)"></span>Analysis</a>
+    </nav>
+    <div class="user"><span class="av" data-user-initials></span><span class="who"><b data-user-name></b><small data-user-role></small></span></div>
+    <button class="logout" data-logout><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4H4v12h4M13 6l4 4-4 4M17 10H8" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Log out</button>
+  </header>
+  <div class="wayfind" aria-hidden="true">
+    <span class="on" style="background:var(--brand)"></span><span style="background:var(--d-risk)"></span>
+    <span style="background:var(--d-model)"></span><span style="background:var(--d-data)"></span><span style="background:var(--d-ana)"></span>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1 id="greet">Good morning</h1>
+      <p id="sub">Patients screened for COPD risk.</p>
+    </div>
+    <form class="newpt" id="newpt" aria-label="Assess a new patient">
+      <div class="f"><label for="nAge">Age</label><input id="nAge" type="number" min="18" max="95" value="60"></div>
+      <div class="f"><label for="nGender">Gender</label><select id="nGender"><option value="0">Female</option><option value="1" selected>Male</option></select></div>
+      <div class="f"><label for="nSmoke">Smoking</label><select id="nSmoke"><option value="1">Never</option><option value="2" selected>Former</option><option value="3">Current</option></select></div>
+      <div class="est">Estimated risk<b id="nRisk">--</b></div>
+      <button class="btn" type="submit">Assess new patient</button>
+    </form>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="grid">
+    <section class="board" aria-label="Patients">
+      <div class="board-head">
+        <h2 id="boardTitle">All patients</h2>
+        <label class="switch"><input type="checkbox" id="showDx">Show confirmed diagnosis</label>
+        <label class="search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="#7B8FA3" stroke-width="2"/><path d="M13 13l4 4" stroke="#7B8FA3" stroke-width="2" stroke-linecap="round"/></svg>
+          <input id="search" placeholder="Search ID or age" aria-label="Search patients"></label>
+        <label class="sr" for="sort">Sort</label>
+        <select id="sort"><option value="risk">Highest risk first</option><option value="age">Oldest first</option><option value="id">Patient ID</option></select>
+      </div>
+      <div class="cols" aria-hidden="true"><span></span><span>Patient</span><span>Profile</span><span>COPD risk</span><span>Risk level</span><span>Why (SHAP)</span><span id="dxCol"></span><span></span></div>
+      <div class="list" id="rows"></div>
+    </section>
+
+    <div class="side">
+      <section class="panel" style="--c:var(--d-risk)">
+        <h2>Risk by age</h2>
+        <p class="hint">Each dot is a patient, coloured by smoking status. The dashed line is the alert threshold. Click a dot to open the patient.</p>
+        <svg class="chart mx" id="matrix" viewBox="0 0 340 236" role="img" aria-label="Predicted COPD risk against age for every patient"></svg>
+        <div class="legend"><span><i style="background:var(--s-never)"></i>never smoked</span><span><i style="background:var(--s-former)"></i>former</span><span><i style="background:var(--s-current)"></i>current</span></div>
+      </section>
+      <section class="panel" style="--c:var(--high)">
+        <h2>Alert threshold</h2>
+        <div class="field"><label for="thr" style="display:flex;justify-content:space-between;font-weight:500">Refer for spirometry from <output id="thrOut" style="font-weight:800">50%</output></label>
+          <input id="thr" type="range" min="5" max="95" value="50" style="accent-color:var(--high)"></div>
+        <div class="tiers" id="tiers"></div>
+        <div class="legend"><span><i style="background:var(--low);border-radius:3px"></i>Low</span><span><i style="background:var(--mod-fill);border-radius:3px"></i>Moderate</span><span><i style="background:var(--high);border-radius:3px"></i>High: refer</span></div>
+        <p class="hint" id="thrNote" style="margin-top:10px"></p>
+      </section>
+    </div>
+  </div>
+  <p class="note">These are the 64 Exasens patients held back from training, scored by the trained model from age, gender and smoking status alone. The model never saw them while learning, so "Show confirmed diagnosis" is a fair check of how it would do on new patients.</p>
+</div>
+<footer class="hosp">PulmoGuard by Sumit Arya, BMS College of Engineering</footer>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script id="model-data" type="application/json">{"features": ["Gender", "Age", "Smoking"], "mean": [0.415686, 51.180392, 1.741176], "scale": [0.49284, 18.719572, 0.721973], "coef": [0.633819, 2.390912, 1.051031], "intercept": -2.63835, "background": [[1, 75, 2], [0, 37, 2], [1, 78, 2], [1, 37, 3], [0, 84, 2], [0, 56, 2], [1, 74, 2], [0, 57, 1], [0, 37, 1], [1, 75, 2], [1, 73, 1], [0, 27, 1], [0, 50, 2], [0, 65, 3], [0, 54, 2], [0, 42, 2], [1, 19, 1], [0, 68, 1], [1, 81, 1], [0, 39, 1], [1, 38, 1], [0, 51, 1], [0, 65, 2], [1, 73, 1], [0, 25, 1], [0, 50, 1], [0, 56, 1], [1, 18, 1], [0, 54, 2], [0, 76, 2], [0, 23, 1], [1, 57, 1], [0, 64, 3], [0, 75, 1], [0, 40, 2], [1, 18, 1], [0, 57, 2], [0, 51, 2], [0, 26, 1], [0, 86, 2], [1, 67, 2], [0, 58, 1], [1, 51, 1], [0, 31, 3], [0, 49, 1], [0, 49, 1], [1, 29, 1], [0, 35, 1], [1, 50, 2], [0, 31, 1], [1, 51, 3], [0, 76, 2], [0, 53, 3], [1, 41, 1], [1, 64, 1], [1, 66, 2], [1, 93, 2], [0, 53, 1], [1, 35, 3], [0, 62, 1], [1, 48, 3], [0, 28, 1], [1, 77, 2], [0, 77, 1], [1, 51, 1], [0, 51, 2], [1, 39, 2], [0, 34, 1], [1, 69, 2], [0, 28, 3], [1, 64, 2], [1, 63, 2], [1, 75, 2], [0, 38, 2], [0, 72, 2], [0, 40, 1], [1, 77, 2], [1, 27, 1], [0, 45, 1], [1, 51, 2], [0, 55, 3], [1, 44, 1], [1, 64, 2], [1, 53, 1], [0, 29, 1], [0, 17, 3], [0, 28, 1], [0, 45, 2], [1, 36, 1], [1, 30, 2], [0, 47, 1], [1, 67, 2], [0, 63, 1], [0, 53, 2], [0, 48, 2], [1, 29, 1], [1, 27, 2], [0, 22, 3], [1, 76, 2], [1, 70, 2], [0, 34, 3], [0, 29, 3], [0, 56, 1], [1, 25, 1], [1, 64, 1], [1, 74, 2], [0, 63, 2], [0, 51, 2], [0, 65, 2], [1, 57, 3], [1, 73, 3], [0, 40, 3], [0, 44, 1], [1, 77, 2], [0, 68, 1], [1, 65, 2], [0, 27, 1], [0, 25, 1], [0, 57, 2], [0, 45, 3], [0, 76, 2], [0, 50, 1], [1, 69, 2], [0, 49, 2], [0, 79, 2], [1, 31, 1], [0, 63, 3], [0, 57, 1], [1, 66, 2], [1, 27, 1], [1, 68, 2], [0, 58, 1], [0, 73, 1], [1, 75, 3], [1, 60, 2], [1, 76, 2], [0, 58, 3], [1, 55, 2], [0, 39, 1], [0, 21, 1], [0, 23, 1], [1, 76, 2], [0, 56, 2], [1, 69, 2], [1, 32, 1], [1, 62, 1], [0, 45, 1], [0, 24, 1], [1, 77, 2], [0, 21, 1], [1, 34, 1], [1, 74, 2], [1, 33, 3], [0, 79, 1], [0, 62, 3], [1, 50, 1], [1, 72, 2], [1, 68, 2], [0, 18, 1], [0, 17, 3], [0, 75, 1], [1, 27, 1], [0, 64, 2], [1, 72, 2], [1, 78, 2], [1, 52, 3], [0, 26, 1], [1, 19, 3], [1, 52, 2], [0, 25, 1], [0, 60, 1], [0, 26, 1], [0, 28, 3], [0, 25, 2], [1, 22, 1], [0, 25, 2], [1, 53, 2], [0, 63, 2], [0, 51, 2], [0, 25, 2], [1, 40, 3], [1, 80, 1], [0, 30, 1], [1, 28, 3], [1, 78, 2], [0, 41, 2], [0, 20, 1], [0, 55, 1], [0, 51, 2], [1, 65, 2], [0, 52, 2], [1, 75, 2], [1, 68, 2], [1, 77, 2], [1, 67, 2], [0, 72, 1], [0, 22, 1], [1, 53, 3], [0, 46, 3], [0, 52, 1], [0, 22, 2], [1, 80, 1], [0, 35, 1], [0, 65, 2], [0, 48, 1], [0, 61, 2], [0, 49, 2], [0, 64, 2], [1, 28, 1], [0, 55, 1], [0, 41, 2], [0, 23, 1], [0, 39, 3], [0, 64, 1], [1, 75, 2], [1, 37, 1], [1, 73, 1], [0, 38, 2], [0, 45, 3], [1, 52, 1], [0, 70, 2], [1, 49, 2], [0, 39, 3], [0, 68, 2], [0, 33, 1], [0, 38, 1], [1, 78, 1], [1, 49, 2], [0, 30, 2], [0, 81, 1], [0, 40, 3], [1, 53, 2], [1, 71, 2], [0, 76, 2], [1, 72, 3], [0, 39, 1], [0, 40, 2], [0, 21, 3], [0, 63, 1], [0, 21, 1], [0, 28, 3], [0, 46, 1], [0, 24, 1], [0, 59, 3], [1, 67, 2], [0, 68, 3], [1, 65, 2], [0, 27, 1], [0, 81, 2], [1, 19, 1], [0, 56, 3], [1, 38, 1], [0, 71, 2], [1, 63, 3], [0, 61, 1]], "test": [{"id": "360", "dx": "COPD", "gender": 0, "age": 70, "smoking": 3, "y": 1, "p": 0.7433}, {"id": "107", "dx": "HC", "gender": 0, "age": 18, "smoking": 1, "y": 0, "p": 0.0002}, {"id": "64-4", "dx": "HC", "gender": 1, "age": 46, "smoking": 3, "y": 0, "p": 0.3283}, {"id": "51-4", "dx": "HC", "gender": 1, "age": 29, "smoking": 1, "y": 0, "p": 0.003}, {"id": "152", "dx": "HC", "gender": 0, "age": 25, "smoking": 1, "y": 0, "p": 0.0005}, {"id": "100", "dx": "HC", "gender": 0, "age": 28, "smoking": 1, "y": 0, "p": 0.0007}, {"id": "122", "dx": "HC", "gender": 1, "age": 27, "smoking": 1, "y": 0, "p": 0.0023}, {"id": "117", "dx": "HC", "gender": 0, "age": 55, "smoking": 1, "y": 0, "p": 0.0227}, {"id": "A251", "dx": "Asthma", "gender": 0, "age": 56, "smoking": 1, "y": 0, "p": 0.0257}, {"id": "301-4", "dx": "COPD", "gender": 1, "age": 77, "smoking": 2, "y": 1, "p": 0.8566}, {"id": "53-4", "dx": "HC", "gender": 1, "age": 60, "smoking": 2, "y": 0, "p": 0.4052}, {"id": "55-4", "dx": "HC", "gender": 0, "age": 43, "smoking": 1, "y": 0, "p": 0.005}, {"id": "131", "dx": "HC", "gender": 1, "age": 43, "smoking": 1, "y": 0, "p": 0.0178}, {"id": "350", "dx": "COPD", "gender": 0, "age": 75, "smoking": 1, "y": 1, "p": 0.2298}, {"id": "A230", "dx": "Asthma", "gender": 1, "age": 57, "smoking": 2, "y": 0, "p": 0.3172}, {"id": "323-4", "dx": "COPD", "gender": 1, "age": 75, "smoking": 2, "y": 1, "p": 0.8223}, {"id": "88", "dx": "HC", "gender": 1, "age": 53, "smoking": 3, "y": 0, "p": 0.5444}, {"id": "311-4", "dx": "COPD", "gender": 1, "age": 65, "smoking": 2, "y": 1, "p": 0.5634}, {"id": "A215", "dx": "Asthma", "gender": 0, "age": 50, "smoking": 1, "y": 0, "p": 0.0121}, {"id": "333-4", "dx": "COPD", "gender": 1, "age": 85, "smoking": 2, "y": 1, "p": 0.9432}, {"id": "158", "dx": "HC", "gender": 0, "age": 29, "smoking": 1, "y": 0, "p": 0.0008}, {"id": "A252", "dx": "Asthma", "gender": 0, "age": 67, "smoking": 1, "y": 0, "p": 0.097}, {"id": "342-5", "dx": "COPD", "gender": 1, "age": 68, "smoking": 2, "y": 1, "p": 0.6543}, {"id": "A280", "dx": "Asthma", "gender": 0, "age": 54, "smoking": 2, "y": 0, "p": 0.0805}, {"id": "22", "dx": "HC", "gender": 0, "age": 30, "smoking": 1, "y": 0, "p": 0.001}, {"id": "A201", "dx": "Asthma", "gender": 0, "age": 19, "smoking": 1, "y": 0, "p": 0.0002}, {"id": "A220-3", "dx": "Asthma", "gender": 1, "age": 53, "smoking": 2, "y": 0, "p": 0.2179}, {"id": "A210", "dx": "Asthma", "gender": 0, "age": 53, "smoking": 3, "y": 0, "p": 0.2482}, {"id": "A255", "dx": "Asthma", "gender": 1, "age": 65, "smoking": 2, "y": 0, "p": 0.5634}, {"id": "108", "dx": "HC", "gender": 0, "age": 27, "smoking": 1, "y": 0, "p": 0.0006}, {"id": "A229", "dx": "Asthma", "gender": 0, "age": 49, "smoking": 2, "y": 0, "p": 0.0442}, {"id": "2", "dx": "HC", "gender": 0, "age": 56, "smoking": 2, "y": 0, "p": 0.1015}, {"id": "15-3", "dx": "HC", "gender": 1, "age": 41, "smoking": 1, "y": 0, "p": 0.0138}, {"id": "93", "dx": "HC", "gender": 1, "age": 47, "smoking": 3, "y": 0, "p": 0.357}, {"id": "72-2", "dx": "HC", "gender": 1, "age": 28, "smoking": 3, "y": 0, "p": 0.0468}, {"id": "38-3", "dx": "HC", "gender": 0, "age": 42, "smoking": 2, "y": 0, "p": 0.0185}, {"id": "307-3", "dx": "COPD", "gender": 1, "age": 76, "smoking": 2, "y": 1, "p": 0.8402}, {"id": "A232", "dx": "Asthma", "gender": 0, "age": 37, "smoking": 3, "y": 0, "p": 0.041}, {"id": "357", "dx": "COPD", "gender": 1, "age": 84, "smoking": 2, "y": 1, "p": 0.9359}, {"id": "376", "dx": "COPD", "gender": 0, "age": 60, "smoking": 2, "y": 1, "p": 0.1585}, {"id": "A243", "dx": "Asthma", "gender": 1, "age": 49, "smoking": 2, "y": 0, "p": 0.1432}, {"id": "A239", "dx": "Asthma", "gender": 1, "age": 43, "smoking": 2, "y": 0, "p": 0.0721}, {"id": "58", "dx": "HC", "gender": 1, "age": 42, "smoking": 1, "y": 0, "p": 0.0157}, {"id": "302-3", "dx": "COPD", "gender": 0, "age": 72, "smoking": 2, "y": 1, "p": 0.4658}, {"id": "104", "dx": "HC", "gender": 0, "age": 58, "smoking": 1, "y": 0, "p": 0.0329}, {"id": "89", "dx": "HC", "gender": 0, "age": 38, "smoking": 3, "y": 0, "p": 0.0464}, {"id": "150", "dx": "HC", "gender": 0, "age": 22, "smoking": 1, "y": 0, "p": 0.0003}, {"id": "A240", "dx": "Asthma", "gender": 1, "age": 61, "smoking": 2, "y": 0, "p": 0.4364}, {"id": "A277", "dx": "Asthma", "gender": 1, "age": 29, "smoking": 1, "y": 0, "p": 0.003}, {"id": "316", "dx": "COPD", "gender": 1, "age": 45, "smoking": 2, "y": 1, "p": 0.0912}, {"id": "331", "dx": "COPD", "gender": 1, "age": 85, "smoking": 2, "y": 1, "p": 0.9432}, {"id": "21-3", "dx": "HC", "gender": 0, "age": 58, "smoking": 1, "y": 0, "p": 0.0329}, {"id": "59-4", "dx": "HC", "gender": 1, "age": 48, "smoking": 2, "y": 0, "p": 0.1283}, {"id": "75-4", "dx": "HC", "gender": 1, "age": 20, "smoking": 1, "y": 0, "p": 0.001}, {"id": "340-3", "dx": "COPD", "gender": 1, "age": 81, "smoking": 2, "y": 1, "p": 0.9088}, {"id": "A273", "dx": "Asthma", "gender": 0, "age": 77, "smoking": 2, "y": 0, "p": 0.6228}, {"id": "49", "dx": "HC", "gender": 0, "age": 21, "smoking": 1, "y": 0, "p": 0.0003}, {"id": "130", "dx": "HC", "gender": 0, "age": 33, "smoking": 1, "y": 0, "p": 0.0014}, {"id": "A266", "dx": "Asthma", "gender": 1, "age": 88, "smoking": 2, "y": 0, "p": 0.9606}, {"id": "103", "dx": "HC", "gender": 0, "age": 37, "smoking": 1, "y": 0, "p": 0.0023}, {"id": "A228", "dx": "Asthma", "gender": 0, "age": 35, "smoking": 3, "y": 0, "p": 0.0321}, {"id": "339", "dx": "COPD", "gender": 0, "age": 79, "smoking": 1, "y": 1, "p": 0.3321}, {"id": "348-5", "dx": "COPD", "gender": 1, "age": 77, "smoking": 2, "y": 1, "p": 0.8566}, {"id": "A244", "dx": "Asthma", "gender": 0, "age": 76, "smoking": 2, "y": 0, "p": 0.5924}], "cohort": [{"dx": "COPD", "age": 77, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 72, "gender": 0, "smoking": 2}, {"dx": "COPD", "age": 73, "gender": 1, "smoking": 3}, {"dx": "COPD", "age": 76, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 65, "gender": 0, "smoking": 2}, {"dx": "COPD", "age": 60, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 76, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 77, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 74, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 67, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 65, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 75, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 56, "gender": 0, "smoking": 2}, {"dx": "COPD", "age": 75, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 65, "gender": 0, "smoking": 2}, {"dx": "COPD", "age": 45, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 69, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 93, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 70, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 75, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 75, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 75, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 75, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 64, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 69, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 84, "gender": 0, "smoking": 2}, {"dx": "COPD", "age": 49, "gender": 0, "smoking": 2}, {"dx": "COPD", "age": 72, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 75, "gender": 1, "smoking": 3}, {"dx": "COPD", "age": 73, "gender": 1, "smoking": 1}, {"dx": "COPD", "age": 85, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 73, "gender": 1, "smoking": 1}, {"dx": "COPD", "age": 85, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 78, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 63, "gender": 0, "smoking": 1}, {"dx": "COPD", "age": 78, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 76, "gender": 0, "smoking": 2}, {"dx": "COPD", "age": 64, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 79, "gender": 0, "smoking": 1}, {"dx": "COPD", "age": 81, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 77, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 68, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 71, "gender": 0, "smoking": 2}, {"dx": "COPD", "age": 71, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 54, "gender": 0, "smoking": 2}, {"dx": "COPD", "age": 66, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 68, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 77, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 68, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 75, "gender": 0, "smoking": 1}, {"dx": "COPD", "age": 76, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 35, "gender": 1, "smoking": 3}, {"dx": "COPD", "age": 72, "gender": 0, "smoking": 2}, {"dx": "COPD", "age": 79, "gender": 0, "smoking": 2}, {"dx": "COPD", "age": 86, "gender": 0, "smoking": 2}, {"dx": "COPD", "age": 65, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 84, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 68, "gender": 0, "smoking": 2}, {"dx": "COPD", "age": 76, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 70, "gender": 0, "smoking": 3}, {"dx": "COPD", "age": 67, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 63, "gender": 1, "smoking": 3}, {"dx": "COPD", "age": 68, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 81, "gender": 1, "smoking": 1}, {"dx": "COPD", "age": 77, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 68, "gender": 0, "smoking": 3}, {"dx": "COPD", "age": 53, "gender": 1, "smoking": 3}, {"dx": "COPD", "age": 74, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 65, "gender": 0, "smoking": 2}, {"dx": "COPD", "age": 69, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 74, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 65, "gender": 0, "smoking": 3}, {"dx": "COPD", "age": 78, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 72, "gender": 1, "smoking": 3}, {"dx": "COPD", "age": 62, "gender": 0, "smoking": 3}, {"dx": "COPD", "age": 60, "gender": 0, "smoking": 2}, {"dx": "COPD", "age": 70, "gender": 0, "smoking": 2}, {"dx": "COPD", "age": 72, "gender": 1, "smoking": 2}, {"dx": "COPD", "age": 77, "gender": 1, "smoking": 2}, {"dx": "HC", "age": 45, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 56, "gender": 0, "smoking": 2}, {"dx": "HC", "age": 56, "gender": 0, "smoking": 2}, {"dx": "HC", "age": 57, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 62, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 57, "gender": 0, "smoking": 2}, {"dx": "HC", "age": 34, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 25, "gender": 0, "smoking": 2}, {"dx": "HC", "age": 39, "gender": 0, "smoking": 3}, {"dx": "HC", "age": 45, "gender": 0, "smoking": 3}, {"dx": "HC", "age": 61, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 35, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 45, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 50, "gender": 0, "smoking": 2}, {"dx": "HC", "age": 41, "gender": 1, "smoking": 1}, {"dx": "HC", "age": 41, "gender": 0, "smoking": 2}, {"dx": "HC", "age": 50, "gender": 1, "smoking": 2}, {"dx": "HC", "age": 27, "gender": 1, "smoking": 2}, {"dx": "HC", "age": 21, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 34, "gender": 0, "smoking": 3}, {"dx": "HC", "age": 58, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 30, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 49, "gender": 1, "smoking": 2}, {"dx": "HC", "age": 18, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 27, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 44, "gender": 1, "smoking": 1}, {"dx": "HC", "age": 32, "gender": 1, "smoking": 1}, {"dx": "HC", "age": 56, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 57, "gender": 1, "smoking": 3}, {"dx": "HC", "age": 41, "gender": 1, "smoking": 1}, {"dx": "HC", "age": 38, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 52, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 51, "gender": 0, "smoking": 2}, {"dx": "HC", "age": 23, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 39, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 53, "gender": 0, "smoking": 3}, {"dx": "HC", "age": 55, "gender": 0, "smoking": 3}, {"dx": "HC", "age": 42, "gender": 0, "smoking": 2}, {"dx": "HC", "age": 24, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 42, "gender": 0, "smoking": 2}, {"dx": "HC", "age": 28, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 26, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 31, "gender": 1, "smoking": 1}, {"dx": "HC", "age": 26, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 38, "gender": 1, "smoking": 1}, {"dx": "HC", "age": 56, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 27, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 53, "gender": 0, "smoking": 2}, {"dx": "HC", "age": 21, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 23, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 29, "gender": 1, "smoking": 1}, {"dx": "HC", "age": 23, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 60, "gender": 1, "smoking": 2}, {"dx": "HC", "age": 50, "gender": 1, "smoking": 1}, {"dx": "HC", "age": 43, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 37, "gender": 1, "smoking": 3}, {"dx": "HC", "age": 47, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 42, "gender": 1, "smoking": 1}, {"dx": "HC", "age": 48, "gender": 1, "smoking": 2}, {"dx": "HC", "age": 27, "gender": 1, "smoking": 1}, {"dx": "HC", "age": 28, "gender": 1, "smoking": 3}, {"dx": "HC", "age": 25, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 63, "gender": 0, "smoking": 3}, {"dx": "HC", "age": 46, "gender": 1, "smoking": 3}, {"dx": "HC", "age": 64, "gender": 1, "smoking": 1}, {"dx": "HC", "age": 48, "gender": 1, "smoking": 3}, {"dx": "HC", "age": 53, "gender": 1, "smoking": 2}, {"dx": "HC", "age": 25, "gender": 1, "smoking": 1}, {"dx": "HC", "age": 52, "gender": 1, "smoking": 3}, {"dx": "HC", "age": 53, "gender": 1, "smoking": 2}, {"dx": "HC", "age": 52, "gender": 1, "smoking": 2}, {"dx": "HC", "age": 28, "gender": 1, "smoking": 3}, {"dx": "HC", "age": 52, "gender": 1, "smoking": 1}, {"dx": "HC", "age": 18, "gender": 1, "smoking": 1}, {"dx": "HC", "age": 20, "gender": 1, "smoking": 1}, {"dx": "HC", "age": 19, "gender": 1, "smoking": 1}, {"dx": "HC", "age": 19, "gender": 1, "smoking": 1}, {"dx": "HC", "age": 18, "gender": 1, "smoking": 1}, {"dx": "HC", "age": 34, "gender": 1, "smoking": 1}, {"dx": "HC", "age": 55, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 38, "gender": 0, "smoking": 2}, {"dx": "HC", "age": 30, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 22, "gender": 0, "smoking": 3}, {"dx": "HC", "age": 51, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 31, "gender": 0, "smoking": 3}, {"dx": "HC", "age": 40, "gender": 0, "smoking": 3}, {"dx": "HC", "age": 28, "gender": 0, "smoking": 3}, {"dx": "HC", "age": 53, "gender": 1, "smoking": 3}, {"dx": "HC", "age": 38, "gender": 0, "smoking": 3}, {"dx": "HC", "age": 24, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 45, "gender": 0, "smoking": 3}, {"dx": "HC", "age": 51, "gender": 0, "smoking": 2}, {"dx": "HC", "age": 47, "gender": 1, "smoking": 3}, {"dx": "HC", "age": 64, "gender": 1, "smoking": 1}, {"dx": "HC", "age": 57, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 59, "gender": 0, "smoking": 3}, {"dx": "HC", "age": 49, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 58, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 58, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 28, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 29, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 25, "gender": 0, "smoking": 2}, {"dx": "HC", "age": 37, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 58, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 62, "gender": 1, "smoking": 1}, {"dx": "HC", "age": 48, "gender": 0, "smoking": 2}, {"dx": "HC", "age": 18, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 27, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 39, "gender": 0, "smoking": 3}, {"dx": "HC", "age": 28, "gender": 0, "smoking": 3}, {"dx": "HC", "age": 22, "gender": 0, "smoking": 2}, {"dx": "HC", "age": 51, "gender": 0, "smoking": 2}, {"dx": "HC", "age": 54, "gender": 0, "smoking": 2}, {"dx": "HC", "age": 33, "gender": 1, "smoking": 3}, {"dx": "HC", "age": 40, "gender": 1, "smoking": 3}, {"dx": "HC", "age": 63, "gender": 0, "smoking": 2}, {"dx": "HC", "age": 55, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 29, "gender": 0, "smoking": 3}, {"dx": "HC", "age": 17, "gender": 0, "smoking": 3}, {"dx": "HC", "age": 27, "gender": 1, "smoking": 1}, {"dx": "HC", "age": 75, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 27, "gender": 1, "smoking": 1}, {"dx": "HC", "age": 28, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 27, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 31, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 22, "gender": 1, "smoking": 1}, {"dx": "HC", "age": 50, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 38, "gender": 1, "smoking": 1}, {"dx": "HC", "age": 36, "gender": 1, "smoking": 1}, {"dx": "HC", "age": 33, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 43, "gender": 1, "smoking": 1}, {"dx": "HC", "age": 39, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 29, "gender": 1, "smoking": 1}, {"dx": "HC", "age": 39, "gender": 1, "smoking": 2}, {"dx": "HC", "age": 53, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 25, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 25, "gender": 0, "smoking": 2}, {"dx": "HC", "age": 49, "gender": 1, "smoking": 2}, {"dx": "HC", "age": 29, "gender": 1, "smoking": 1}, {"dx": "HC", "age": 21, "gender": 0, "smoking": 3}, {"dx": "HC", "age": 45, "gender": 0, "smoking": 2}, {"dx": "HC", "age": 30, "gender": 1, "smoking": 2}, {"dx": "HC", "age": 28, "gender": 0, "smoking": 3}, {"dx": "HC", "age": 51, "gender": 1, "smoking": 2}, {"dx": "HC", "age": 35, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 37, "gender": 1, "smoking": 1}, {"dx": "HC", "age": 40, "gender": 0, "smoking": 2}, {"dx": "HC", "age": 39, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 19, "gender": 1, "smoking": 3}, {"dx": "HC", "age": 22, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 41, "gender": 0, "smoking": 2}, {"dx": "HC", "age": 25, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 27, "gender": 1, "smoking": 1}, {"dx": "HC", "age": 56, "gender": 0, "smoking": 3}, {"dx": "HC", "age": 46, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 49, "gender": 0, "smoking": 2}, {"dx": "HC", "age": 37, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 29, "gender": 0, "smoking": 1}, {"dx": "HC", "age": 51, "gender": 1, "smoking": 1}, {"dx": "HC", "age": 40, "gender": 0, "smoking": 1}, {"dx": "Asthma", "age": 19, "gender": 0, "smoking": 1}, {"dx": "Asthma", "age": 33, "gender": 0, "smoking": 1}, {"dx": "Asthma", "age": 30, "gender": 0, "smoking": 2}, {"dx": "Asthma", "age": 20, "gender": 0, "smoking": 1}, {"dx": "Asthma", "age": 63, "gender": 1, "smoking": 2}, {"dx": "Asthma", "age": 21, "gender": 0, "smoking": 1}, {"dx": "Asthma", "age": 51, "gender": 0, "smoking": 2}, {"dx": "Asthma", "age": 68, "gender": 0, "smoking": 1}, {"dx": "Asthma", "age": 37, "gender": 0, "smoking": 2}, {"dx": "Asthma", "age": 53, "gender": 0, "smoking": 3}, {"dx": "Asthma", "age": 52, "gender": 0, "smoking": 2}, {"dx": "Asthma", "age": 48, "gender": 0, "smoking": 1}, {"dx": "Asthma", "age": 81, "gender": 0, "smoking": 1}, {"dx": "Asthma", "age": 25, "gender": 0, "smoking": 1}, {"dx": "Asthma", "age": 50, "gender": 0, "smoking": 1}, {"dx": "Asthma", "age": 76, "gender": 0, "smoking": 2}, {"dx": "Asthma", "age": 55, "gender": 0, "smoking": 1}, {"dx": "Asthma", "age": 57, "gender": 1, "smoking": 1}, {"dx": "Asthma", "age": 46, "gender": 0, "smoking": 3}, {"dx": "Asthma", "age": 53, "gender": 1, "smoking": 2}, {"dx": "Asthma", "age": 60, "gender": 0, "smoking": 1}, {"dx": "Asthma", "age": 76, "gender": 0, "smoking": 2}, {"dx": "Asthma", "age": 44, "gender": 0, "smoking": 1}, {"dx": "Asthma", "age": 26, "gender": 0, "smoking": 1}, {"dx": "Asthma", "age": 17, "gender": 0, "smoking": 3}, {"dx": "Asthma", "age": 40, "gender": 0, "smoking": 2}, {"dx": "Asthma", "age": 58, "gender": 0, "smoking": 3}, {"dx": "Asthma", "age": 35, "gender": 0, "smoking": 3}, {"dx": "Asthma", "age": 49, "gender": 0, "smoking": 2}, {"dx": "Asthma", "age": 57, "gender": 1, "smoking": 2}, {"dx": "Asthma", "age": 40, "gender": 0, "smoking": 3}, {"dx": "Asthma", "age": 37, "gender": 0, "smoking": 3}, {"dx": "Asthma", "age": 78, "gender": 1, "smoking": 1}, {"dx": "Asthma", "age": 28, "gender": 1, "smoking": 1}, {"dx": "Asthma", "age": 79, "gender": 0, "smoking": 1}, {"dx": "Asthma", "age": 38, "gender": 0, "smoking": 2}, {"dx": "Asthma", "age": 22, "gender": 0, "smoking": 1}, {"dx": "Asthma", "age": 80, "gender": 1, "smoking": 1}, {"dx": "Asthma", "age": 43, "gender": 1, "smoking": 2}, {"dx": "Asthma", "age": 61, "gender": 1, "smoking": 2}, {"dx": "Asthma", "age": 72, "gender": 0, "smoking": 1}, {"dx": "Asthma", "age": 81, "gender": 0, "smoking": 2}, {"dx": "Asthma", "age": 49, "gender": 1, "smoking": 2}, {"dx": "Asthma", "age": 76, "gender": 0, "smoking": 2}, {"dx": "Asthma", "age": 64, "gender": 0, "smoking": 2}, {"dx": "Asthma", "age": 77, "gender": 0, "smoking": 1}, {"dx": "Asthma", "age": 57, "gender": 0, "smoking": 2}, {"dx": "Asthma", "age": 77, "gender": 1, "smoking": 2}, {"dx": "Asthma", "age": 51, "gender": 0, "smoking": 2}, {"dx": "Asthma", "age": 49, "gender": 0, "smoking": 1}, {"dx": "Asthma", "age": 56, "gender": 0, "smoking": 1}, {"dx": "Asthma", "age": 67, "gender": 0, "smoking": 1}, {"dx": "Asthma", "age": 73, "gender": 1, "smoking": 1}, {"dx": "Asthma", "age": 63, "gender": 0, "smoking": 1}, {"dx": "Asthma", "age": 65, "gender": 1, "smoking": 2}, {"dx": "Asthma", "age": 51, "gender": 1, "smoking": 1}, {"dx": "Asthma", "age": 51, "gender": 1, "smoking": 3}, {"dx": "Asthma", "age": 50, "gender": 0, "smoking": 1}, {"dx": "Asthma", "age": 53, "gender": 1, "smoking": 1}, {"dx": "Asthma", "age": 64, "gender": 0, "smoking": 2}, {"dx": "Asthma", "age": 65, "gender": 1, "smoking": 2}, {"dx": "Asthma", "age": 65, "gender": 1, "smoking": 2}, {"dx": "Asthma", "age": 66, "gender": 1, "smoking": 2}, {"dx": "Asthma", "age": 75, "gender": 0, "smoking": 1}, {"dx": "Asthma", "age": 55, "gender": 1, "smoking": 2}, {"dx": "Asthma", "age": 88, "gender": 1, "smoking": 2}, {"dx": "Asthma", "age": 64, "gender": 0, "smoking": 1}, {"dx": "Asthma", "age": 68, "gender": 0, "smoking": 1}, {"dx": "Asthma", "age": 80, "gender": 1, "smoking": 1}, {"dx": "Asthma", "age": 21, "gender": 0, "smoking": 1}, {"dx": "Asthma", "age": 63, "gender": 0, "smoking": 2}, {"dx": "Asthma", "age": 61, "gender": 0, "smoking": 2}, {"dx": "Asthma", "age": 77, "gender": 0, "smoking": 2}, {"dx": "Asthma", "age": 64, "gender": 0, "smoking": 3}, {"dx": "Asthma", "age": 67, "gender": 1, "smoking": 2}, {"dx": "Asthma", "age": 76, "gender": 0, "smoking": 2}, {"dx": "Asthma", "age": 29, "gender": 1, "smoking": 1}, {"dx": "Asthma", "age": 67, "gender": 1, "smoking": 2}, {"dx": "Asthma", "age": 73, "gender": 0, "smoking": 1}, {"dx": "Asthma", "age": 54, "gender": 0, "smoking": 2}], "metrics": {"test_auc": 0.915, "cv_auc": 0.934, "cv_sd": 0.002, "age_only_auc": 0.904, "n_cohort": 319, "n_copd": 79, "n_train": 255, "n_test": 64}, "audit": {"n_raw": 399, "saliva_measured": 100, "duplicates": 80, "suspect": 10, "by_dx": {"HC": 160, "Asthma": 80, "Infected": 80, "COPD": 79}}, "models": [{"model": "LogisticRegression", "smote": false, "auc": 0.9344, "sd": 0.0025}, {"model": "LogisticRegression", "smote": true, "auc": 0.9319, "sd": 0.0019}, {"model": "SVM", "smote": true, "auc": 0.9258, "sd": 0.0038}, {"model": "RandomForest", "smote": true, "auc": 0.9123, "sd": 0.0055}, {"model": "RandomForest", "smote": false, "auc": 0.9099, "sd": 0.0091}, {"model": "SVM", "smote": false, "auc": 0.9042, "sd": 0.0082}], "cohorts": [{"key": "demographics", "label": "Age, gender, smoking: all patients", "n": 319, "model": "logistic regression", "auc": 0.9344, "sd": 0.0025}, {"key": "saliva_demo", "label": "Saliva patients, without saliva", "n": 90, "model": "SVM", "auc": 0.9752, "sd": 0.0044}, {"key": "saliva", "label": "Saliva patients, with saliva", "n": 90, "model": "random forest", "auc": 0.9511, "sd": 0.0029}, {"key": "saliva_all", "label": "With saliva, incl. 10 suspect rows", "n": 100, "model": "CatBoost", "auc": 0.9629, "sd": 0.0077}], "explain": {"shap": {"Age": 0.2191, "Smoking": 0.0709, "Gender": 0.0643}, "lime": {"Age": 0.2052, "Smoking": 0.1864, "Gender": 0.0989}}}</script>
+<script>
+"use strict";
+const M = JSON.parse(document.getElementById("model-data").textContent);
+const $ = (id) => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const V = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const C = {}; ["ink","ink-2","ink-3","grid","rule","low","mod","mod-fill","high","low-soft","mod-soft","high-soft","d-risk","d-risk-tint","s-never","s-former","s-current"].forEach((k) => C[k] = V("--" + k));
+function el(tag, attrs = {}, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+const pct = (p) => Math.round(p * 100) + "%";
+const SEX = { 0: "Female", 1: "Male" }, SMOKE = { 1: "never smoked", 2: "former smoker", 3: "current smoker" };
+const SMOKE_COL = { 1: C["s-never"], 2: C["s-former"], 3: C["s-current"] };
+const tip = $("tip");
+function hover(node, html) { node.addEventListener("pointermove", (e) => { tip.innerHTML = typeof html === "function" ? html() : html; tip.classList.add("on");
+  tip.style.left = Math.min(innerWidth - 270, e.clientX + 14) + "px"; tip.style.top = (e.clientY + 14) + "px"; }); node.addEventListener("pointerleave", () => tip.classList.remove("on")); }
+
+// ---- model and exact SHAP (same as the patient view) ----
+function prob(x) { let z = M.intercept; for (let i = 0; i < 3; i++) z += M.coef[i] * (x[i] - M.mean[i]) / M.scale[i]; return 1 / (1 + Math.exp(-z)); }
+const BG = M.background, subsets = []; for (let m = 0; m < 8; m++) subsets.push([0, 1, 2].filter((i) => m & (1 << i)));
+const fact = [1, 1, 2, 6];
+function shap(x) {
+  const v = {}; for (const S of subsets) { let s = 0; for (const b of BG) { const z = b.slice(); for (const i of S) z[i] = x[i]; s += prob(z); } v[S.join(",")] = s / BG.length; }
+  return [0, 1, 2].map((i) => { let phi = 0; for (const S of subsets) { if (S.includes(i)) continue; phi += fact[S.length] * fact[2 - S.length] / 6 * (v[[...S, i].sort().join(",")] - v[S.join(",")]); } return phi; });
+}
+
+const patients = M.test.map((t) => {
+  const x = [t.gender, t.age, t.smoking];
+  return { id: String(t.id), gender: t.gender, age: t.age, smoke: t.smoking, y: t.y, dx: t.dx, risk: t.p, phi: shap(x) };
+});
+const state = { thr: 0.5, filter: "all", search: "", sort: "risk", showDx: false };
+const modCut = () => Math.min(0.25, state.thr / 2);
+const tierOf = (p) => p >= state.thr ? ["High: refer", "lv-high", C.high, "high"] : p >= modCut() ? ["Moderate", "lv-mod", C["mod-fill"], "mod"] : ["Low", "lv-low", C.low, "low"];
+const linkOf = (p) => `patient.html?age=${p.age}&gender=${p.gender}&smoke=${p.smoke}&thr=${Math.round(state.thr * 100)}#risk`;
+const FEAT = (p, i) => [SEX[p.gender], `Age ${p.age}`, { 1: "Never smoked", 2: "Former smoker", 3: "Current smoker" }[p.smoke]][i];
+
+function greet() {
+  const h = new Date().getHours(), part = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+  $("greet").textContent = PG.user ? `${part}, ${PG.user.name}` : part;
+  $("sub").textContent = `${patients.length} patients screened for COPD risk from age, gender and smoking status. Open any patient to see why the model gave that risk.`;
+}
+const KPI = [
+  { k: "high", label: "high risk: refer for spirometry", c: "--high", t: "--high-soft", test: (p) => tierOf(p.risk)[3] === "high",
+    icon: '<path d="M17 4l14 26H3z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M17 13v8M17 25v1" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>' },
+  { k: "mod", label: "moderate risk: review", c: "--mod", t: "--mod-soft", test: (p) => tierOf(p.risk)[3] === "mod",
+    icon: '<circle cx="17" cy="17" r="13" fill="none" stroke="currentColor" stroke-width="3"/><path d="M17 10v8l5 4" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/>' },
+  { k: "low", label: "low risk: routine care", c: "--low", t: "--low-soft", test: (p) => tierOf(p.risk)[3] === "low",
+    icon: '<circle cx="17" cy="17" r="13" fill="none" stroke="currentColor" stroke-width="3"/><path d="M11 17l4 4 8-9" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' },
+  { k: "smoker", label: "current smokers", c: "--s-current", t: "--d-ana-tint", test: (p) => p.smoke === 3,
+    icon: '<rect x="3" y="15" width="22" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M28 15v6M31 15v6M27 6c0 3 3 3 3 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/>' },
+];
+function renderKpis() {
+  if (!$("kpis").children.length) {
+    $("kpis").innerHTML = KPI.map((k) => `<button class="kpi" data-k="${k.k}" aria-pressed="false" style="--c:var(${k.c});--t:var(${k.t})"><div><b>0</b><span>${k.label}</span></div><svg viewBox="0 0 34 34" style="color:var(${k.c})" aria-hidden="true">${k.icon}</svg></button>`).join("");
+    $("kpis").addEventListener("click", (e) => { const b = e.target.closest(".kpi"); if (!b) return; state.filter = state.filter === b.dataset.k ? "all" : b.dataset.k; renderAll(); });
+  }
+  for (const k of KPI) { const b = $("kpis").querySelector(`[data-k="${k.k}"]`); b.querySelector("b").textContent = patients.filter(k.test).length; b.setAttribute("aria-pressed", state.filter === k.k); }
+}
+function whyChips(p) {
+  return [0, 1, 2].sort((a, b) => Math.abs(p.phi[b]) - Math.abs(p.phi[a])).slice(0, 2)
+    .map((i) => `<span class="${p.phi[i] >= 0 ? "up" : "down"}">${FEAT(p, i)} ${p.phi[i] >= 0 ? "+" : "−"}${Math.abs(p.phi[i] * 100).toFixed(0)}</span>`).join("");
+}
+function dxCell(p) {
+  if (!state.showDx) return "<span></span>";
+  const alert = p.risk >= state.thr, cls = p.y ? (alert ? "ok" : "miss") : (alert ? "fa" : "ok");
+  const note = p.y ? (alert ? "caught" : "missed") : (alert ? "false alarm" : "correct");
+  return `<span class="dx"><b>${p.y ? "COPD" : p.dx === "HC" ? "Healthy" : p.dx}</b><span class="${cls}">${note}</span></span>`;
+}
+function renderRows() {
+  let list = patients.slice();
+  const k = KPI.find((x) => x.k === state.filter); if (k) list = list.filter(k.test);
+  const s = state.search.trim().toLowerCase();
+  if (s) list = list.filter((p) => p.id.toLowerCase().includes(s) || String(p.age) === s);
+  list.sort(state.sort === "age" ? (a, b) => b.age - a.age : state.sort === "id" ? (a, b) => a.id.localeCompare(b.id) : (a, b) => b.risk - a.risk);
+  $("boardTitle").textContent = k ? `${list.length} patients: ${k.label}` : `All ${list.length} patients`;
+  $("dxCol").textContent = state.showDx ? "Confirmed" : "";
+  if (!list.length) { $("rows").innerHTML = `<p class="empty">No patients match. Clear the search, or click the highlighted tile again to show everyone.</p>`; return; }
+  $("rows").innerHTML = list.map((p) => {
+    const t = tierOf(p.risk);
+    return `<a class="row" href="${linkOf(p)}" aria-label="Open ${p.id}">
+      <span class="stripe" style="background:${t[2]}"></span>
+      <span class="id"><b>${p.id}</b><span>Exasens ID</span></span>
+      <span class="who">${SEX[p.gender]}, ${p.age}<small>${SMOKE[p.smoke]}</small></span>
+      <span class="risk"><span class="riskv" style="color:${t[2]}">${pct(p.risk)}</span><span class="riskbar"><i style="width:${p.risk * 100}%;background:${t[2]}"></i><em style="left:${state.thr * 100}%"></em></span></span>
+      <span class="tierc"><span class="chip ${t[1]}">${t[0]}</span></span>
+      <span class="why">${whyChips(p)}</span>
+      ${dxCell(p)}
+      <span class="open" aria-hidden="true">&#8250;</span></a>`;
+  }).join("");
+}
+function renderMatrix() {
+  const svg = $("matrix"); svg.innerHTML = ""; const L = 38, R = 330, T = 8, B = 196, X = (a) => L + (a - 15) / 80 * (R - L), Y = (p) => B - p * (B - T);
+  el("rect", { x: L, y: T, width: R - L, height: Y(state.thr) - T, fill: C["high-soft"] }, svg);
+  el("rect", { x: L, y: Y(state.thr), width: R - L, height: Y(modCut()) - Y(state.thr), fill: C["mod-soft"] }, svg);
+  el("rect", { x: L, y: Y(modCut()), width: R - L, height: B - Y(modCut()), fill: C["low-soft"] }, svg);
+  for (const p of [0, 0.25, 0.5, 0.75, 1]) { el("line", { x1: L, x2: R, y1: Y(p), y2: Y(p), stroke: "#fff" }, svg); el("text", { x: L - 6, y: Y(p) + 4, "text-anchor": "end", "font-size": 11, fill: C["ink-3"] }, svg).textContent = pct(p); }
+  for (const a of [20, 40, 60, 80]) el("text", { x: X(a), y: B + 15, "text-anchor": "middle", "font-size": 11, fill: C["ink-3"] }, svg).textContent = a;
+  el("text", { x: (L + R) / 2, y: B + 31, "text-anchor": "middle", "font-size": 12, fill: C["ink-2"] }, svg).textContent = "Age (years)";
+  el("line", { x1: L, x2: R, y1: Y(state.thr), y2: Y(state.thr), stroke: C.high, "stroke-width": 1.6, "stroke-dasharray": "5 4" }, svg);
+  const vis = new Set((() => { let l = patients; const k = KPI.find((x) => x.k === state.filter); return k ? l.filter(k.test) : l; })());
+  for (const p of patients) {
+    const g = el("g", { class: "dot", tabindex: 0, role: "link", "aria-label": p.id, opacity: vis.has(p) ? 1 : 0.18 }, svg);
+    el("circle", { cx: X(p.age), cy: Y(p.risk), r: 5.5, fill: SMOKE_COL[p.smoke], "fill-opacity": .85, stroke: "#fff", "stroke-width": 1.2 }, g);
+    hover(g, () => `<b>${p.id}</b><br>${SEX[p.gender]}, ${p.age}, ${SMOKE[p.smoke]}<br>COPD risk <b>${pct(p.risk)}</b>${state.showDx ? `<br>Confirmed: ${p.y ? "COPD" : "no COPD"}` : ""}<br><i>Click to open</i>`);
+    const go = () => location.href = linkOf(p);
+    g.addEventListener("click", go); g.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+  }
+}
+function renderTiers() {
+  const n = { low: 0, mod: 0, high: 0 }; patients.forEach((p) => n[tierOf(p.risk)[3]]++);
+  $("tiers").innerHTML = [["low", C.low], ["mod", C["mod-fill"]], ["high", C.high]].map(([k, c]) => `<span style="flex-grow:${n[k]};background:${c}">${n[k] || ""}</span>`).join("");
+  let tp = 0, fn = 0, fp = 0; patients.forEach((p) => { const a = p.risk >= state.thr; if (a && p.y) tp++; else if (a) fp++; else if (p.y) fn++; });
+  $("thrNote").innerHTML = `At ${pct(state.thr)}, <b>${tp + fp}</b> patients would be referred. Of the ${tp + fn} who really have COPD, <b>${tp}</b> are caught and <b>${fn}</b> missed; <b>${fp}</b> referrals are false alarms.`;
+}
+function renderAll() { renderKpis(); renderRows(); renderMatrix(); renderTiers(); }
+
+$("thr").addEventListener("input", (e) => { state.thr = +e.target.value / 100; $("thrOut").textContent = pct(state.thr); renderAll(); });
+$("showDx").addEventListener("change", (e) => { state.showDx = e.target.checked; renderAll(); });
+$("search").addEventListener("input", (e) => { state.search = e.target.value; renderRows(); });
+$("sort").addEventListener("change", (e) => { state.sort = e.target.value; renderRows(); });
+function estimate() {
+  const age = Math.max(18, Math.min(95, +$("nAge").value || 60)), p = prob([+$("nGender").value, age, +$("nSmoke").value]), t = tierOf(p);
+  $("nRisk").textContent = pct(p); $("nRisk").style.color = t[2];
+  return age;
+}
+["nAge", "nGender", "nSmoke"].forEach((id) => $(id).addEventListener("input", estimate));
+$("newpt").addEventListener("submit", (e) => { e.preventDefault(); const age = estimate();
+  location.href = `patient.html?age=${age}&gender=${$("nGender").value}&smoke=${$("nSmoke").value}&thr=${Math.round(state.thr * 100)}#risk`; });
+greet(); estimate(); renderAll();
+</script>
+</body>
+</html>
