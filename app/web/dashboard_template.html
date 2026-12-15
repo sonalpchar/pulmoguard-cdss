@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PulmoGuard: patient list</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script>window.PG_PAGE = "dashboard";
+__AUTH_JS__</script>
+<style>
+__THEME_CSS__
+
+.wrap { max-width: 1460px; margin: 0 auto; padding: 22px 28px 30px; display: flex; flex-direction: column; gap: 18px; }
+.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+.top h1 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.02em; }
+.top p { margin: 4px 0 0; color: var(--ink-2); max-width: 75ch; }
+
+.newpt { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 10px 12px; border-left: 6px solid var(--d-risk); }
+.newpt .f { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-2); }
+.newpt input, .newpt select { padding: 7px 8px; border: 1px solid var(--grid-strong); border-radius: 7px; font: inherit; font-size: 14px; background: #fff; }
+.newpt input { width: 72px; }
+.newpt .btn { padding: 8px 14px; }
+.newpt .est { font-size: 13px; color: var(--ink-2); min-width: 84px; }
+.newpt .est b { display: block; font-size: 20px; font-weight: 800; }
+
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.kpi { text-align: left; border: 1px solid var(--rule); background: var(--panel); border-radius: 12px; padding: 14px 16px; cursor: pointer; border-left: 6px solid var(--c); display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px; transition: box-shadow .15s; }
+.kpi:hover { box-shadow: 0 4px 14px -6px rgba(16,40,63,.25); }
+.kpi[aria-pressed="true"] { background: var(--t); box-shadow: 0 0 0 2px var(--c); }
+.kpi b { font-size: 38px; font-weight: 800; line-height: 1; color: var(--c); letter-spacing: -0.02em; }
+.kpi span { font-size: 14px; color: var(--ink-2); display: block; margin-top: 4px; }
+.kpi svg { width: 34px; height: 34px; opacity: .9; }
+
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; align-items: start; }
+.board { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; border-top: 4px solid var(--brand); }
+.board-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--rule); flex-wrap: wrap; }
+.board-head h2 { margin: 0; font-size: 17px; font-weight: 800; margin-right: auto; }
+.search { display: flex; align-items: center; gap: 6px; border: 1px solid var(--rule); border-radius: 8px; padding: 0 10px; background: var(--corridor); }
+.search input { border: 0; background: none; outline: 0; padding: 7px 2px; width: 150px; }
+.search svg { width: 16px; height: 16px; }
+.switch { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; color: var(--ink-2); cursor: pointer; }
+.switch input { width: 17px; height: 17px; accent-color: var(--brand); }
+.cols, .row { display: grid; grid-template-columns: 8px 110px minmax(130px, 1fr) 150px 120px minmax(170px, 1.3fr) 96px 14px; gap: 12px; align-items: center; }
+.cols { padding: 8px 16px 8px 0; font-size: 12.5px; color: var(--ink-3); background: var(--corridor); border-bottom: 1px solid var(--rule); }
+.list { max-height: 760px; overflow: auto; }
+.row { padding: 10px 16px 10px 0; border-bottom: 1px solid var(--grid); cursor: pointer; text-decoration: none; color: inherit; }
+.row:hover { background: #F6FAFC; }
+.row:focus-visible { outline-offset: -3px; }
+.row .stripe { align-self: stretch; border-radius: 0 4px 4px 0; }
+.row .id b { display: block; font-size: 15px; }
+.row .id span { font-size: 12.5px; color: var(--ink-3); }
+.row .who { font-size: 14px; }
+.row .who small { display: block; color: var(--ink-3); font-size: 12.5px; }
+.riskv { display: block; font-weight: 800; font-size: 20px; }
+.riskbar { display: block; position: relative; height: 8px; border-radius: 4px; background: var(--grid); margin-top: 5px; }
+.riskbar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
+.riskbar em { position: absolute; top: -3px; height: 14px; border-left: 2px solid var(--ink-3); }
+.why { font-size: 13.5px; }
+.why span { display: inline-block; margin: 2px 6px 2px 0; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 12.5px; }
+.why .up { background: var(--high-soft); color: var(--high); }
+.why .down { background: var(--low-soft); color: var(--low); }
+.dx { font-size: 13px; color: var(--ink-2); }
+.dx b { display: block; font-size: 14px; }
+.dx .ok { color: var(--low); } .dx .miss { color: var(--high); } .dx .fa { color: var(--mod); }
+.open { justify-self: end; font-weight: 800; color: var(--brand); font-size: 20px; line-height: 1; }
+.chip { white-space: nowrap; }
+.empty { padding: 28px 16px; color: var(--ink-3); }
+
+.side { display: flex; flex-direction: column; gap: 18px; }
+.side .panel { border-top: 4px solid var(--c, var(--brand)); }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12.5px; color: var(--ink-2); }
+.legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.mx .dot { cursor: pointer; }
+.mx .dot:hover circle { stroke: var(--ink); stroke-width: 2; }
+.tiers { display: flex; height: 26px; border-radius: 6px; overflow: hidden; margin: 6px 0 8px; }
+.tiers span { display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 13px; min-width: 0; transition: flex-grow .3s; }
+
+@media (max-width: 1320px) {
+  .grid { grid-template-columns: 1fr; }
+  .side { display: grid; grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 1100px) {
+  .cols { display: none; }
+  .row { grid-template-columns: 8px 1fr 1fr; grid-template-areas: "s id risk" "s who tier" "s why why"; row-gap: 8px; }
+  .row .stripe { grid-area: s; } .row .id { grid-area: id; } .row .who { grid-area: who; } .row .risk { grid-area: risk; }
+  .row .tierc { grid-area: tier; justify-self: start; } .row .why { grid-area: why; } .row .dx, .row .open { display: none; }
+  .kpis { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 700px) {
+  header.hosp { padding: 10px 16px; }
+  .wrap { padding: 16px; }
+  .side { grid-template-columns: 1fr; }
+  .top h1 { font-size: 24px; }
+  .kpi b { font-size: 30px; }
+}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <header class="hosp">
+    <a class="brand" href="dashboard.html">
+      <span class="mark"><svg viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 3v10" stroke="#0B5563" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M16 11c-2.5 0-4.5 1.6-4.5 4.5M16 11c2.5 0 4.5 1.6 4.5 4.5" stroke="#0B5563" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <path d="M10.5 8C6.3 9 3.5 15 3.5 21.5c0 3.2 2.2 5.3 5.2 4.4 3-.9 4.3-3 4.3-6.3V11c0-2-1.1-3.2-2.5-3z" fill="#0E9F6E"/>
+        <path d="M21.5 8c4.2 1 7 7 7 13.5 0 3.2-2.2 5.3-5.2 4.4-3-.9-4.3-3-4.3-6.3V11c0-2 1.1-3.2 2.5-3z" fill="#1F6FC5"/>
+      </svg></span>
+      <span><b>PulmoGuard</b><small>COPD decision support</small></span>
+    </a>
+    <nav aria-label="Pages">
+      <a aria-current="page" href="dashboard.html"><span class="dot" style="background:var(--brand-tint)"></span>Patient list</a>
+      <a href="patient.html#risk"><span class="dot" style="background:var(--d-risk)"></span>Patient view</a>
+      <a href="analysis.html"><span class="dot" style="background:var(--d-ana)"></span>Analysis</a>
+    </nav>
+    <div class="user"><span class="av" data-user-initials></span><span class="who"><b data-user-name></b><small data-user-role></small></span></div>
+    <button class="logout" data-logout><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4H4v12h4M13 6l4 4-4 4M17 10H8" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Log out</button>
+  </header>
+  <div class="wayfind" aria-hidden="true">
+    <span class="on" style="background:var(--brand)"></span><span style="background:var(--d-risk)"></span>
+    <span style="background:var(--d-model)"></span><span style="background:var(--d-data)"></span><span style="background:var(--d-ana)"></span>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1 id="greet">Good morning</h1>
+      <p id="sub">Patients screened for COPD risk.</p>
+    </div>
+    <form class="newpt" id="newpt" aria-label="Assess a new patient">
+      <div class="f"><label for="nAge">Age</label><input id="nAge" type="number" min="18" max="95" value="60"></div>
+      <div class="f"><label for="nGender">Gender</label><select id="nGender"><option value="0">Female</option><option value="1" selected>Male</option></select></div>
+      <div class="f"><label for="nSmoke">Smoking</label><select id="nSmoke"><option value="1">Never</option><option value="2" selected>Former</option><option value="3">Current</option></select></div>
+      <div class="est">Estimated risk<b id="nRisk">--</b></div>
+      <button class="btn" type="submit">Assess new patient</button>
+    </form>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="grid">
+    <section class="board" aria-label="Patients">
+      <div class="board-head">
+        <h2 id="boardTitle">All patients</h2>
+        <label class="switch"><input type="checkbox" id="showDx">Show confirmed diagnosis</label>
+        <label class="search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="#7B8FA3" stroke-width="2"/><path d="M13 13l4 4" stroke="#7B8FA3" stroke-width="2" stroke-linecap="round"/></svg>
+          <input id="search" placeholder="Search ID or age" aria-label="Search patients"></label>
+        <label class="sr" for="sort">Sort</label>
+        <select id="sort"><option value="risk">Highest risk first</option><option value="age">Oldest first</option><option value="id">Patient ID</option></select>
+      </div>
+      <div class="cols" aria-hidden="true"><span></span><span>Patient</span><span>Profile</span><span>COPD risk</span><span>Risk level</span><span>Why (SHAP)</span><span id="dxCol"></span><span></span></div>
+      <div class="list" id="rows"></div>
+    </section>
+
+    <div class="side">
+      <section class="panel" style="--c:var(--d-risk)">
+        <h2>Risk by age</h2>
+        <p class="hint">Each dot is a patient, coloured by smoking status. The dashed line is the alert threshold. Click a dot to open the patient.</p>
+        <svg class="chart mx" id="matrix" viewBox="0 0 340 236" role="img" aria-label="Predicted COPD risk against age for every patient"></svg>
+        <div class="legend"><span><i style="background:var(--s-never)"></i>never smoked</span><span><i style="background:var(--s-former)"></i>former</span><span><i style="background:var(--s-current)"></i>current</span></div>
+      </section>
+      <section class="panel" style="--c:var(--high)">
+        <h2>Alert threshold</h2>
+        <div class="field"><label for="thr" style="display:flex;justify-content:space-between;font-weight:500">Refer for spirometry from <output id="thrOut" style="font-weight:800">50%</output></label>
+          <input id="thr" type="range" min="5" max="95" value="50" style="accent-color:var(--high)"></div>
+        <div class="tiers" id="tiers"></div>
+        <div class="legend"><span><i style="background:var(--low);border-radius:3px"></i>Low</span><span><i style="background:var(--mod-fill);border-radius:3px"></i>Moderate</span><span><i style="background:var(--high);border-radius:3px"></i>High: refer</span></div>
+        <p class="hint" id="thrNote" style="margin-top:10px"></p>
+      </section>
+    </div>
+  </div>
+  <p class="note">These are the 64 Exasens patients held back from training, scored by the trained model from age, gender and smoking status alone. The model never saw them while learning, so "Show confirmed diagnosis" is a fair check of how it would do on new patients.</p>
+</div>
+<footer class="hosp">PulmoGuard by Sumit Arya, BMS College of Engineering</footer>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script id="model-data" type="application/json">__MODEL_JSON__</script>
+<script>
+"use strict";
+const M = JSON.parse(document.getElementById("model-data").textContent);
+const $ = (id) => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const V = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const C = {}; ["ink","ink-2","ink-3","grid","rule","low","mod","mod-fill","high","low-soft","mod-soft","high-soft","d-risk","d-risk-tint","s-never","s-former","s-current"].forEach((k) => C[k] = V("--" + k));
+function el(tag, attrs = {}, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+const pct = (p) => Math.round(p * 100) + "%";
+const SEX = { 0: "Female", 1: "Male" }, SMOKE = { 1: "never smoked", 2: "former smoker", 3: "current smoker" };
+const SMOKE_COL = { 1: C["s-never"], 2: C["s-former"], 3: C["s-current"] };
+const tip = $("tip");
+function hover(node, html) { node.addEventListener("pointermove", (e) => { tip.innerHTML = typeof html === "function" ? html() : html; tip.classList.add("on");
+  tip.style.left = Math.min(innerWidth - 270, e.clientX + 14) + "px"; tip.style.top = (e.clientY + 14) + "px"; }); node.addEventListener("pointerleave", () => tip.classList.remove("on")); }
+
+// ---- model and exact SHAP (same as the patient view) ----
+function prob(x) { let z = M.intercept; for (let i = 0; i < 3; i++) z += M.coef[i] * (x[i] - M.mean[i]) / M.scale[i]; return 1 / (1 + Math.exp(-z)); }
+const BG = M.background, subsets = []; for (let m = 0; m < 8; m++) subsets.push([0, 1, 2].filter((i) => m & (1 << i)));
+const fact = [1, 1, 2, 6];
+function shap(x) {
+  const v = {}; for (const S of subsets) { let s = 0; for (const b of BG) { const z = b.slice(); for (const i of S) z[i] = x[i]; s += prob(z); } v[S.join(",")] = s / BG.length; }
+  return [0, 1, 2].map((i) => { let phi = 0; for (const S of subsets) { if (S.includes(i)) continue; phi += fact[S.length] * fact[2 - S.length] / 6 * (v[[...S, i].sort().join(",")] - v[S.join(",")]); } return phi; });
+}
+
+const patients = M.test.map((t) => {
+  const x = [t.gender, t.age, t.smoking];
+  return { id: String(t.id), gender: t.gender, age: t.age, smoke: t.smoking, y: t.y, dx: t.dx, risk: t.p, phi: shap(x) };
+});
+const state = { thr: 0.5, filter: "all", search: "", sort: "risk", showDx: false };
+const modCut = () => Math.min(0.25, state.thr / 2);
+const tierOf = (p) => p >= state.thr ? ["High: refer", "lv-high", C.high, "high"] : p >= modCut() ? ["Moderate", "lv-mod", C["mod-fill"], "mod"] : ["Low", "lv-low", C.low, "low"];
+const linkOf = (p) => `patient.html?age=${p.age}&gender=${p.gender}&smoke=${p.smoke}&thr=${Math.round(state.thr * 100)}#risk`;
+const FEAT = (p, i) => [SEX[p.gender], `Age ${p.age}`, { 1: "Never smoked", 2: "Former smoker", 3: "Current smoker" }[p.smoke]][i];
+
+function greet() {
+  const h = new Date().getHours(), part = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+  $("greet").textContent = PG.user ? `${part}, ${PG.user.name}` : part;
+  $("sub").textContent = `${patients.length} patients screened for COPD risk from age, gender and smoking status. Open any patient to see why the model gave that risk.`;
+}
+const KPI = [
+  { k: "high", label: "high risk: refer for spirometry", c: "--high", t: "--high-soft", test: (p) => tierOf(p.risk)[3] === "high",
+    icon: '<path d="M17 4l14 26H3z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M17 13v8M17 25v1" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>' },
+  { k: "mod", label: "moderate risk: review", c: "--mod", t: "--mod-soft", test: (p) => tierOf(p.risk)[3] === "mod",
+    icon: '<circle cx="17" cy="17" r="13" fill="none" stroke="currentColor" stroke-width="3"/><path d="M17 10v8l5 4" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/>' },
+  { k: "low", label: "low risk: routine care", c: "--low", t: "--low-soft", test: (p) => tierOf(p.risk)[3] === "low",
+    icon: '<circle cx="17" cy="17" r="13" fill="none" stroke="currentColor" stroke-width="3"/><path d="M11 17l4 4 8-9" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' },
+  { k: "smoker", label: "current smokers", c: "--s-current", t: "--d-ana-tint", test: (p) => p.smoke === 3,
+    icon: '<rect x="3" y="15" width="22" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M28 15v6M31 15v6M27 6c0 3 3 3 3 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/>' },
+];
+function renderKpis() {
+  if (!$("kpis").children.length) {
+    $("kpis").innerHTML = KPI.map((k) => `<button class="kpi" data-k="${k.k}" aria-pressed="false" style="--c:var(${k.c});--t:var(${k.t})"><div><b>0</b><span>${k.label}</span></div><svg viewBox="0 0 34 34" style="color:var(${k.c})" aria-hidden="true">${k.icon}</svg></button>`).join("");
+    $("kpis").addEventListener("click", (e) => { const b = e.target.closest(".kpi"); if (!b) return; state.filter = state.filter === b.dataset.k ? "all" : b.dataset.k; renderAll(); });
+  }
+  for (const k of KPI) { const b = $("kpis").querySelector(`[data-k="${k.k}"]`); b.querySelector("b").textContent = patients.filter(k.test).length; b.setAttribute("aria-pressed", state.filter === k.k); }
+}
+function whyChips(p) {
+  return [0, 1, 2].sort((a, b) => Math.abs(p.phi[b]) - Math.abs(p.phi[a])).slice(0, 2)
+    .map((i) => `<span class="${p.phi[i] >= 0 ? "up" : "down"}">${FEAT(p, i)} ${p.phi[i] >= 0 ? "+" : "−"}${Math.abs(p.phi[i] * 100).toFixed(0)}</span>`).join("");
+}
+function dxCell(p) {
+  if (!state.showDx) return "<span></span>";
+  const alert = p.risk >= state.thr, cls = p.y ? (alert ? "ok" : "miss") : (alert ? "fa" : "ok");
+  const note = p.y ? (alert ? "caught" : "missed") : (alert ? "false alarm" : "correct");
+  return `<span class="dx"><b>${p.y ? "COPD" : p.dx === "HC" ? "Healthy" : p.dx}</b><span class="${cls}">${note}</span></span>`;
+}
+function renderRows() {
+  let list = patients.slice();
+  const k = KPI.find((x) => x.k === state.filter); if (k) list = list.filter(k.test);
+  const s = state.search.trim().toLowerCase();
+  if (s) list = list.filter((p) => p.id.toLowerCase().includes(s) || String(p.age) === s);
+  list.sort(state.sort === "age" ? (a, b) => b.age - a.age : state.sort === "id" ? (a, b) => a.id.localeCompare(b.id) : (a, b) => b.risk - a.risk);
+  $("boardTitle").textContent = k ? `${list.length} patients: ${k.label}` : `All ${list.length} patients`;
+  $("dxCol").textContent = state.showDx ? "Confirmed" : "";
+  if (!list.length) { $("rows").innerHTML = `<p class="empty">No patients match. Clear the search, or click the highlighted tile again to show everyone.</p>`; return; }
+  $("rows").innerHTML = list.map((p) => {
+    const t = tierOf(p.risk);
+    return `<a class="row" href="${linkOf(p)}" aria-label="Open ${p.id}">
+      <span class="stripe" style="background:${t[2]}"></span>
+      <span class="id"><b>${p.id}</b><span>Exasens ID</span></span>
+      <span class="who">${SEX[p.gender]}, ${p.age}<small>${SMOKE[p.smoke]}</small></span>
+      <span class="risk"><span class="riskv" style="color:${t[2]}">${pct(p.risk)}</span><span class="riskbar"><i style="width:${p.risk * 100}%;background:${t[2]}"></i><em style="left:${state.thr * 100}%"></em></span></span>
+      <span class="tierc"><span class="chip ${t[1]}">${t[0]}</span></span>
+      <span class="why">${whyChips(p)}</span>
+      ${dxCell(p)}
+      <span class="open" aria-hidden="true">&#8250;</span></a>`;
+  }).join("");
+}
+function renderMatrix() {
+  const svg = $("matrix"); svg.innerHTML = ""; const L = 38, R = 330, T = 8, B = 196, X = (a) => L + (a - 15) / 80 * (R - L), Y = (p) => B - p * (B - T);
+  el("rect", { x: L, y: T, width: R - L, height: Y(state.thr) - T, fill: C["high-soft"] }, svg);
+  el("rect", { x: L, y: Y(state.thr), width: R - L, height: Y(modCut()) - Y(state.thr), fill: C["mod-soft"] }, svg);
+  el("rect", { x: L, y: Y(modCut()), width: R - L, height: B - Y(modCut()), fill: C["low-soft"] }, svg);
+  for (const p of [0, 0.25, 0.5, 0.75, 1]) { el("line", { x1: L, x2: R, y1: Y(p), y2: Y(p), stroke: "#fff" }, svg); el("text", { x: L - 6, y: Y(p) + 4, "text-anchor": "end", "font-size": 11, fill: C["ink-3"] }, svg).textContent = pct(p); }
+  for (const a of [20, 40, 60, 80]) el("text", { x: X(a), y: B + 15, "text-anchor": "middle", "font-size": 11, fill: C["ink-3"] }, svg).textContent = a;
+  el("text", { x: (L + R) / 2, y: B + 31, "text-anchor": "middle", "font-size": 12, fill: C["ink-2"] }, svg).textContent = "Age (years)";
+  el("line", { x1: L, x2: R, y1: Y(state.thr), y2: Y(state.thr), stroke: C.high, "stroke-width": 1.6, "stroke-dasharray": "5 4" }, svg);
+  const vis = new Set((() => { let l = patients; const k = KPI.find((x) => x.k === state.filter); return k ? l.filter(k.test) : l; })());
+  for (const p of patients) {
+    const g = el("g", { class: "dot", tabindex: 0, role: "link", "aria-label": p.id, opacity: vis.has(p) ? 1 : 0.18 }, svg);
+    el("circle", { cx: X(p.age), cy: Y(p.risk), r: 5.5, fill: SMOKE_COL[p.smoke], "fill-opacity": .85, stroke: "#fff", "stroke-width": 1.2 }, g);
+    hover(g, () => `<b>${p.id}</b><br>${SEX[p.gender]}, ${p.age}, ${SMOKE[p.smoke]}<br>COPD risk <b>${pct(p.risk)}</b>${state.showDx ? `<br>Confirmed: ${p.y ? "COPD" : "no COPD"}` : ""}<br><i>Click to open</i>`);
+    const go = () => location.href = linkOf(p);
+    g.addEventListener("click", go); g.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+  }
+}
+function renderTiers() {
+  const n = { low: 0, mod: 0, high: 0 }; patients.forEach((p) => n[tierOf(p.risk)[3]]++);
+  $("tiers").innerHTML = [["low", C.low], ["mod", C["mod-fill"]], ["high", C.high]].map(([k, c]) => `<span style="flex-grow:${n[k]};background:${c}">${n[k] || ""}</span>`).join("");
+  let tp = 0, fn = 0, fp = 0; patients.forEach((p) => { const a = p.risk >= state.thr; if (a && p.y) tp++; else if (a) fp++; else if (p.y) fn++; });
+  $("thrNote").innerHTML = `At ${pct(state.thr)}, <b>${tp + fp}</b> patients would be referred. Of the ${tp + fn} who really have COPD, <b>${tp}</b> are caught and <b>${fn}</b> missed; <b>${fp}</b> referrals are false alarms.`;
+}
+function renderAll() { renderKpis(); renderRows(); renderMatrix(); renderTiers(); }
+
+$("thr").addEventListener("input", (e) => { state.thr = +e.target.value / 100; $("thrOut").textContent = pct(state.thr); renderAll(); });
+$("showDx").addEventListener("change", (e) => { state.showDx = e.target.checked; renderAll(); });
+$("search").addEventListener("input", (e) => { state.search = e.target.value; renderRows(); });
+$("sort").addEventListener("change", (e) => { state.sort = e.target.value; renderRows(); });
+function estimate() {
+  const age = Math.max(18, Math.min(95, +$("nAge").value || 60)), p = prob([+$("nGender").value, age, +$("nSmoke").value]), t = tierOf(p);
+  $("nRisk").textContent = pct(p); $("nRisk").style.color = t[2];
+  return age;
+}
+["nAge", "nGender", "nSmoke"].forEach((id) => $(id).addEventListener("input", estimate));
+$("newpt").addEventListener("submit", (e) => { e.preventDefault(); const age = estimate();
+  location.href = `patient.html?age=${age}&gender=${$("nGender").value}&smoke=${$("nSmoke").value}&thr=${Math.round(state.thr * 100)}#risk`; });
+greet(); estimate(); renderAll();
+</script>
+</body>
+</html>

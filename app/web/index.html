@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PulmoGuard: log in</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script>window.PG_PAGE = "login";
+/* PulmoGuard demo sign-in. A student-project demo: there is no server, the accounts are fixed
+   below and the signed-in user is kept only in this browser tab (sessionStorage). */
+(function () {
+  var KEY = "pg_user", user = null, storageOk = true;
+  try { user = JSON.parse(sessionStorage.getItem(KEY) || "null"); } catch (e) { storageOk = false; }
+  var page = window.PG_PAGE || "";
+  if (page !== "login" && storageOk && !user) {
+    var here = location.pathname.split("/").pop() + location.search + location.hash;
+    location.replace("index.html?next=" + encodeURIComponent(here));
+    return;
+  }
+  var PG = window.PG = window.PG || {};
+  PG.ACCOUNTS = {
+    doctor: { pass: "pulmo123", name: "Dr. A. Mehta", role: "Pulmonologist" },
+    nurse:  { pass: "pulmo123", name: "R. Iyer", role: "Respiratory nurse" },
+    sumit:  { pass: "pulmo123", name: "Sumit Arya", role: "Project admin" }
+  };
+  PG.user = user || (page === "login" ? null : { id: "guest", name: "Guest", role: "Viewer" });
+  PG.initials = function (n) { return n.replace(/^(Dr\.|Dr)\s+/, "").split(/[\s.]+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0].toUpperCase(); }).join(""); };
+  PG.signIn = function (id, pass) {
+    var a = PG.ACCOUNTS[(id || "").trim().toLowerCase()];
+    if (!a || a.pass !== pass) return false;
+    var u = { id: id.trim().toLowerCase(), name: a.name, role: a.role, since: Date.now() };
+    try { sessionStorage.setItem(KEY, JSON.stringify(u)); } catch (e) {}
+    PG.user = u; return true;
+  };
+  PG.signOut = function () { try { sessionStorage.removeItem(KEY); } catch (e) {} location.href = "index.html?out=1"; };
+  PG.safeNext = function (n) { return n && /^[a-z_]+\.html([?#][^:]*)?$/i.test(n) && !/^index\.html/i.test(n) ? n : "dashboard.html"; };
+  function fill() {
+    if (!PG.user) return;
+    document.querySelectorAll("[data-user-name]").forEach(function (e) { e.textContent = PG.user.name; });
+    document.querySelectorAll("[data-user-role]").forEach(function (e) { e.textContent = PG.user.role; });
+    document.querySelectorAll("[data-user-initials]").forEach(function (e) { e.textContent = PG.initials(PG.user.name); });
+    document.querySelectorAll("[data-logout]").forEach(function (e) { e.addEventListener("click", PG.signOut); });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fill); else fill();
+})();
+</script>
+<style>
+/* PulmoGuard shared theme: hospital wayfinding colours and triage risk colours */
+:root {
+  --corridor: #EEF3F6;
+  --panel: #FFFFFF;
+  --ink: #10283F;
+  --ink-2: #48607A;
+  --ink-3: #7B8FA3;
+  --rule: #D3DEE6;
+  --grid: #E3EBF0;
+  --grid-strong: #C9D7E0;
+
+  --brand: #0B5563;
+  --brand-deep: #083F4A;
+  --brand-tint: #E3F1F2;
+
+  /* wayfinding: one colour per department / section */
+  --d-risk: #1F6FC5;   --d-risk-tint: #E4EFFB;
+  --d-mon: #0E9F6E;    --d-mon-tint: #DFF5EC;
+  --d-model: #7B4FC7;  --d-model-tint: #EEE8FA;
+  --d-data: #5E6B78;   --d-data-tint: #E9EDF1;
+  --d-ana: #E07A1F;    --d-ana-tint: #FDEEDF;
+
+  /* triage colours for risk */
+  --low: #16955A;      --low-soft: #E1F4EA;
+  --mod: #B97800;      --mod-fill: #F0B323;   --mod-soft: #FDF1D4;
+  --high: #D43A2A;     --high-soft: #FBE1DD;
+
+  /* smoking status */
+  --s-never: #3A97D4;  --s-former: #5A55C9;   --s-current: #C2408E;
+  /* diagnosis */
+  --dx-copd: #C8553D;  --dx-hc: #16955A;      --dx-asthma: #2F80C8;
+
+
+  --focus: #1F6FC5;
+  --radius: 10px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--corridor);
+  color: var(--ink);
+  font: 400 15px/1.5 "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2.5px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+a { color: var(--d-risk); }
+svg text { font-family: inherit; }
+.chart { width: 100%; height: auto; display: block; }
+
+/* ---------- hospital header ---------- */
+.topbar { position: sticky; top: 0; z-index: 10; }
+header.hosp {
+  display: flex; align-items: center; gap: 22px; flex-wrap: wrap;
+  padding: 12px 28px; background: var(--brand); color: #fff;
+}
+.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: #fff; }
+.brand .mark { width: 40px; height: 40px; border-radius: 9px; background: #fff; display: grid; place-items: center; }
+.brand .mark svg { width: 30px; height: 30px; }
+.brand b { font-size: 21px; font-weight: 800; letter-spacing: -0.01em; display: block; line-height: 1.1; }
+.brand small { font-size: 12.5px; color: #BFE0E3; }
+header.hosp nav { display: flex; gap: 2px; margin-left: auto; flex-wrap: wrap; }
+header.hosp nav button, header.hosp nav a {
+  border: 0; background: none; color: #D7ECEE; padding: 9px 14px 7px; cursor: pointer;
+  font-weight: 500; border-bottom: 3px solid transparent; border-radius: 6px 6px 0 0; text-decoration: none;
+  display: flex; align-items: center; gap: 8px;
+}
+header.hosp nav .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+header.hosp nav button:hover, header.hosp nav a:hover { background: var(--brand-deep); color: #fff; }
+header.hosp nav button[aria-selected="true"], header.hosp nav a[aria-current="page"] {
+  background: #fff; color: var(--ink); font-weight: 700;
+}
+.cta-analysis {
+  border: 0; background: var(--d-ana); color: #fff; font-weight: 800; padding: 10px 18px; border-radius: 8px;
+  cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 9px;
+  box-shadow: 0 2px 0 #A9560E;
+}
+.cta-analysis:hover { background: #C9680F; }
+.cta-analysis svg { width: 18px; height: 18px; }
+.wayfind { display: flex; height: 6px; }
+.wayfind span { flex: 1; transition: flex .3s; }
+.wayfind span.on { flex: 3; }
+
+/* ---------- panels ---------- */
+.panel { background: var(--panel); border: 1px solid var(--rule); border-radius: var(--radius); padding: 18px 20px; }
+.panel h2 { margin: 0 0 10px; font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.panel h3 { margin: 0 0 8px; font-size: 14.5px; font-weight: 700; }
+.hint { color: var(--ink-2); font-size: 13.5px; line-height: 1.45; margin: 0; }
+.tiny { font-size: 12.5px; color: var(--ink-3); }
+.note { border-left: 4px solid var(--d-mon); background: var(--panel); border-radius: 0 8px 8px 0; padding: 10px 14px; margin: 0; color: var(--ink-2); font-size: 14px; }
+
+/* section signage */
+.sign { display: flex; align-items: center; gap: 14px; }
+.sign .icon { width: 48px; height: 48px; border-radius: 10px; display: grid; place-items: center; flex: none; }
+.sign .icon svg { width: 28px; height: 28px; }
+.sign h1 { margin: 0; font-size: 27px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+.sign p { margin: 3px 0 0; color: var(--ink-2); max-width: 72ch; }
+
+/* controls */
+input[type=range] { width: 100%; height: 26px; cursor: pointer; }
+.seg { display: flex; border: 1px solid var(--rule); border-radius: 999px; padding: 3px; gap: 2px; background: var(--corridor); }
+.seg button { flex: 1; border: 0; background: none; border-radius: 999px; padding: 6px 6px; cursor: pointer; font-size: 14px; color: var(--ink-2); }
+.seg button[aria-pressed="true"] { background: var(--panel); color: var(--ink); font-weight: 700; box-shadow: 0 0 0 1px var(--rule), 0 1px 3px rgba(16,40,63,.12); }
+.btn { border: 1px solid var(--ink); background: var(--ink); color: #fff; border-radius: 8px; padding: 8px 16px; font-weight: 700; cursor: pointer; }
+.btn.ghost { background: var(--panel); color: var(--ink); border-color: var(--rule); font-weight: 500; }
+.btn.ghost:hover { border-color: var(--ink-2); }
+select { border: 1px solid var(--rule); background: var(--panel); border-radius: 8px; padding: 7px 10px; cursor: pointer; }
+.chip { display: inline-block; padding: 3px 10px; border-radius: 999px; font-weight: 700; font-size: 13px; }
+.lv-low { background: var(--low-soft); color: var(--low); }
+.lv-mod { background: var(--mod-soft); color: var(--mod); }
+.lv-high { background: var(--high-soft); color: var(--high); }
+.toggle { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--rule); background: var(--panel);
+  padding: 5px 11px; border-radius: 999px; cursor: pointer; font-size: 13.5px; user-select: none; }
+.toggle i { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+.toggle[aria-pressed="false"] { opacity: .45; }
+.tip { position: fixed; pointer-events: none; z-index: 50; background: var(--ink); color: #fff; font-size: 13px;
+  padding: 7px 10px; border-radius: 6px; max-width: 260px; line-height: 1.35; opacity: 0; transition: opacity .12s; }
+.tip.on { opacity: 1; }
+
+/* ---------- signed-in user + ward link (all pages) ---------- */
+.user { display: flex; align-items: center; gap: 10px; color: #fff; }
+.user .av { width: 36px; height: 36px; border-radius: 50%; background: #fff; color: var(--brand); display: grid; place-items: center; font-weight: 800; font-size: 14px; flex: none; }
+.user b { display: block; font-size: 14px; line-height: 1.15; }
+.user small { font-size: 12px; color: #BFE0E3; }
+.logout, .ward-link { border: 1px solid rgba(255,255,255,.45); background: none; color: #fff; border-radius: 8px; padding: 8px 12px; cursor: pointer; font-weight: 700; font-size: 14px; text-decoration: none; display: inline-flex; align-items: center; gap: 7px; }
+.logout:hover, .ward-link:hover { background: var(--brand-deep); border-color: #fff; }
+.ward-link svg, .logout svg { width: 16px; height: 16px; }
+@media (max-width: 1380px) { .user .who { display: none; } }
+
+footer.hosp { text-align: center; color: var(--ink-3); font-size: 13px; padding: 4px 28px 30px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+
+body { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+.side { background: var(--brand); color: #fff; padding: 44px 56px; display: flex; flex-direction: column; gap: 34px; position: relative; overflow: hidden; }
+.side .brand b { font-size: 24px; }
+.side h1 { font-size: 40px; line-height: 1.12; letter-spacing: -0.02em; margin: 0; max-width: 16ch; font-weight: 800; }
+.side p.lead { margin: 14px 0 0; color: #CDE6E9; font-size: 17px; max-width: 44ch; }
+.features { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.features li { display: grid; grid-template-columns: 40px 1fr; gap: 14px; align-items: start; }
+.features i { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; }
+.features i svg { width: 22px; height: 22px; }
+.features b { display: block; font-size: 15.5px; }
+.features span { color: #CDE6E9; font-size: 14px; }
+.xp { margin-top: auto; background: #fff; color: var(--ink); border-radius: 14px; padding: 16px 18px; box-shadow: 0 14px 30px -18px #031E24; }
+.xp .hd { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.xp .hd b { font-size: 15px; } .xp .hd span { font-size: 12.5px; color: var(--ink-3); }
+.xp .risk { font-size: 34px; font-weight: 800; color: var(--high); letter-spacing: -0.02em; }
+.xp .risk small { font-size: 14px; font-weight: 700; margin-left: 6px; }
+.xp .bar { display: grid; grid-template-columns: 118px 1fr 46px; align-items: center; gap: 10px; font-size: 13.5px; margin-top: 7px; }
+.xp .bar i { display: block; height: 14px; border-radius: 3px; background: var(--high); transform-origin: left; animation: grow .9s cubic-bezier(.2,.8,.2,1) both; }
+.xp .bar:nth-child(3) i { animation-delay: .15s; } .xp .bar:nth-child(4) i { animation-delay: .3s; }
+.xp .bar b { text-align: right; color: var(--high); }
+@keyframes grow { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .xp .bar i { animation: none; } }
+
+.formside { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 40px 28px; }
+.card { width: 100%; max-width: 420px; }
+.card h2 { font-size: 28px; margin: 0; letter-spacing: -0.01em; }
+.card > p { color: var(--ink-2); margin: 6px 0 24px; }
+.f { margin-bottom: 16px; }
+.f label { display: block; font-weight: 700; margin-bottom: 6px; }
+.f .inp { display: flex; align-items: center; border: 1.5px solid var(--grid-strong); border-radius: 10px; background: #fff; transition: border-color .15s, box-shadow .15s; }
+.f .inp:focus-within { border-color: var(--brand); box-shadow: 0 0 0 4px var(--brand-tint); }
+.f input { flex: 1; border: 0; outline: 0; background: none; padding: 12px 14px; font-size: 16px; min-width: 0; }
+.f .inp svg { width: 20px; height: 20px; margin-left: 12px; flex: none; }
+.show { border: 0; background: none; color: var(--brand); font-weight: 700; cursor: pointer; padding: 0 14px; font-size: 14px; }
+.err { display: none; background: var(--high-soft); color: var(--high); border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; font-weight: 700; font-size: 14px; }
+.err.on { display: block; }
+.ok { background: var(--low-soft); color: var(--low); border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; font-weight: 700; font-size: 14px; }
+.go { width: 100%; border: 0; background: var(--brand); color: #fff; font-weight: 800; font-size: 16px; padding: 13px; border-radius: 10px; cursor: pointer; box-shadow: 0 2px 0 var(--brand-deep); }
+.go:hover { background: var(--brand-deep); }
+.demo { margin-top: 26px; border: 1px dashed var(--grid-strong); border-radius: 12px; padding: 14px 16px; background: #fff; }
+.demo h3 { margin: 0 0 4px; font-size: 14.5px; }
+.demo p { margin: 0 0 10px; color: var(--ink-2); font-size: 13.5px; }
+.accts { display: flex; flex-direction: column; gap: 6px; }
+.acct { display: grid; grid-template-columns: 36px 1fr auto; gap: 10px; align-items: center; text-align: left; border: 1px solid var(--rule); background: var(--corridor); border-radius: 10px; padding: 8px 10px; cursor: pointer; }
+.acct:hover { border-color: var(--brand); background: var(--brand-tint); }
+.acct .av { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 13px; }
+.acct b { display: block; font-size: 14px; }
+.acct span { font-size: 12.5px; color: var(--ink-2); }
+.acct code { font-size: 12.5px; color: var(--ink-2); font-family: inherit; }
+.fine { margin-top: 18px; font-size: 12.5px; color: var(--ink-3); }
+
+@media (max-width: 900px) {
+  body { grid-template-columns: minmax(0, 1fr); }
+  .side { padding: 28px 22px; gap: 22px; }
+  .side h1 { font-size: 30px; }
+  .xp { display: none; }
+}
+</style>
+</head>
+<body>
+<section class="side">
+  <a class="brand" href="index.html">
+    <span class="mark"><svg viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M16 3v10" stroke="#0B5563" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M16 11c-2.5 0-4.5 1.6-4.5 4.5M16 11c2.5 0 4.5 1.6 4.5 4.5" stroke="#0B5563" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M10.5 8C6.3 9 3.5 15 3.5 21.5c0 3.2 2.2 5.3 5.2 4.4 3-.9 4.3-3 4.3-6.3V11c0-2-1.1-3.2-2.5-3z" fill="#0E9F6E"/>
+      <path d="M21.5 8c4.2 1 7 7 7 13.5 0 3.2-2.2 5.3-5.2 4.4-3-.9-4.3-3-4.3-6.3V11c0-2 1.1-3.2 2.5-3z" fill="#1F6FC5"/>
+    </svg></span>
+    <span><b>PulmoGuard</b><small>COPD decision support</small></span>
+  </a>
+  <div>
+    <h1>Explainable COPD risk for the clinic</h1>
+    <p class="lead">Enter a patient's age, gender and smoking status. PulmoGuard estimates their COPD risk, shows which factors raised it, and helps decide who to refer for spirometry first.</p>
+  </div>
+  <ul class="features">
+    <li><i style="background:var(--d-risk)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></svg></i>
+      <div><b>COPD risk from a short profile</b><span>Age, gender and smoking, from a model trained on real patient data.</span></div></li>
+    <li><i style="background:var(--d-model)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v7L4 19c-.8 1.6 0 2.5 1.6 2.5h12.8c1.6 0 2.4-.9 1.6-2.5L15 10V3M7.5 3h9" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></i>
+      <div><b>Checked on unseen patients</b><span>Tested on 64 patients held back from training, with every threshold trade-off shown.</span></div></li>
+    <li><i style="background:var(--d-ana)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V12M10 20V5M16 20v-6M22 20V9" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/></svg></i>
+      <div><b>A reason for every prediction</b><span>SHAP shows how much each factor moved the risk, checked against LIME.</span></div></li>
+  </ul>
+  <div class="xp" aria-hidden="true">
+    <div class="hd"><b>Example: male, 72, former smoker</b><span>why the risk is high</span></div>
+    <div class="risk">76%<small>High risk</small></div>
+    <div class="bar"><span>Age 72</span><i style="width:100%"></i><b>+34</b></div>
+    <div class="bar"><span>Male</span><i style="width:34%"></i><b>+11</b></div>
+    <div class="bar"><span>Former smoker</span><i style="width:18%"></i><b>+6</b></div>
+  </div>
+</section>
+
+<main class="formside">
+  <form class="card" id="form" novalidate>
+    <h2>Log in</h2>
+    <p>Sign in with your staff ID to open the patient list.</p>
+    <div class="ok" id="okMsg" hidden></div>
+    <div class="err" id="err" role="alert">That staff ID or password is not right. Use one of the demo accounts below.</div>
+    <div class="f">
+      <label for="sid">Staff ID</label>
+      <div class="inp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="#7B8FA3" stroke-width="2"/><path d="M4 21c1-4.5 4.3-6.5 8-6.5s7 2 8 6.5" fill="none" stroke="#7B8FA3" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="sid" name="sid" autocomplete="username" placeholder="for example, doctor" required></div>
+    </div>
+    <div class="f">
+      <label for="pw">Password</label>
+      <div class="inp"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5" fill="none" stroke="#7B8FA3" stroke-width="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="#7B8FA3" stroke-width="2"/></svg>
+        <input id="pw" name="pw" type="password" autocomplete="current-password" required>
+        <button type="button" class="show" id="show" aria-pressed="false">Show</button></div>
+    </div>
+    <button class="go" type="submit">Log in</button>
+
+    <div class="demo">
+      <h3>Demo accounts</h3>
+      <p>Click an account to fill in its details. The password for each is <b>pulmo123</b>.</p>
+      <div class="accts" id="accts"></div>
+    </div>
+    <p class="fine">Demo sign-in for a student project: there is no server and no real patient data. Your sign-in is kept only in this browser tab and ends when you close it or log out.</p>
+  </form>
+</main>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const q = new URLSearchParams(location.search);
+const next = PG.safeNext(q.get("next"));
+if (PG.user && !q.has("out")) location.replace(next);
+if (q.has("out")) { $("okMsg").hidden = false; $("okMsg").textContent = "You have logged out."; }
+else if (q.has("next")) { $("okMsg").hidden = false; $("okMsg").textContent = "Please log in to continue."; }
+const COLORS = { doctor: "var(--d-risk)", nurse: "var(--d-mon)", sumit: "var(--d-ana)" };
+for (const [id, a] of Object.entries(PG.ACCOUNTS)) {
+  const b = document.createElement("button"); b.type = "button"; b.className = "acct";
+  b.innerHTML = `<span class="av" style="background:${COLORS[id]}">${PG.initials(a.name)}</span><span><b>${a.name}</b><span>${a.role}</span></span><code>${id}</code>`;
+  b.onclick = () => { $("sid").value = id; $("pw").value = a.pass; $("err").classList.remove("on"); $("pw").focus(); };
+  $("accts").appendChild(b);
+}
+$("show").onclick = (e) => { const on = $("pw").type === "password"; $("pw").type = on ? "text" : "password"; e.currentTarget.textContent = on ? "Hide" : "Show"; e.currentTarget.setAttribute("aria-pressed", on); };
+$("form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (PG.signIn($("sid").value, $("pw").value)) location.href = next;
+  else { $("err").classList.add("on"); $("pw").select(); }
+});
+$("sid").focus();
+</script>
+</body>
+</html>
